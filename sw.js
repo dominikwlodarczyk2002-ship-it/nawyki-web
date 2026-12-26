@@ -1,4 +1,4 @@
-const WERSJA = "1";
+const WERSJA = "2";
 const PREFIX = 'nawyki-web-';
 const CACHE = PREFIX + WERSJA;
 const INDEX = new URL('./index.html', self.registration.scope).href;

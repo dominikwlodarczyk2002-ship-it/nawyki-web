@@ -1,6 +1,6 @@
 # Nawyki
 
-Nawyki to aplikacja webowa na iPhone'a. Przy otwarciu prosi o potwierdzenie siedmiu nawyków, z regułami godzinowymi, drzemką i historią wyników. Otwieranie o wybranych porach ustawisz według instrukcji w zakładce Automatyzacje.
+Nawyki to aplikacja webowa na iPhone'a. Przy otwarciu prosi o potwierdzenie ośmiu nawyków, w tym Celibatu, który liczy serię dni bez pornografii i masturbacji. Aplikacja ma reguły godzinowe, drzemkę i historię wyników. Otwieranie o wybranych porach ustawisz według instrukcji w zakładce Automatyzacje.
 
 1. Otwórz [Nawyki](https://dominikwlodarczyk2002-ship-it.github.io/nawyki-web/) w Safari na iPhonie.
 2. Stuknij „Udostępnij” i wybierz „Dodaj do ekranu początkowego”.
