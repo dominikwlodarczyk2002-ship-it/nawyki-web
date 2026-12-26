@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nawyki</title>
+  <meta name="description" content="Siedem nawyków, godzinowe potwierdzenia, drzemka i historia wyników.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nawyki">
+  <meta name="theme-color" content="#06222e">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <style>
+    @font-face {
+      font-family: Inter;
+      src: url("./fonts/inter.ttf") format("truetype");
+      font-weight: 400 700;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Space Grotesk";
+      src: url("./fonts/space-grotesk.ttf") format("truetype");
+      font-weight: 500 700;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: light dark;
+      --ink: #06222e;
+      --ice: #dff1f7;
+      --pink: #ff2e7e;
+      --bg: light-dark(var(--ice), var(--ink));
+      --fg: light-dark(var(--ink), #f1fbff);
+      --paper: light-dark(#fff, #103442);
+      --soft: light-dark(#ecf5f8, #204653);
+      --muted: light-dark(#48616d, #b5cdd6);
+      --line: light-dark(#cfdee4, #345865);
+      --display: "Space Grotesk", system-ui, sans-serif;
+    }
+    html[data-theme="dark"] { color-scheme: dark }
+    html[data-theme="light"] { color-scheme: light }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font: 15px/1.45 Inter, system-ui, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    #app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    [hidden] { display: none !important }
+    #install {
+      position: fixed;
+      inset: 0;
+      overflow: auto;
+      background: var(--ink);
+      color: #f1fbff;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    #install .wrap { padding-block: 32px }
+    #install ol { list-style: none; padding: 0 }
+    #install li { display: flex; align-items: center; gap: 12px }
+    #install li svg { color: #ff84b4 }
+    #install p { margin-block: 24px }
+    #install a { color: inherit; font-size: 13px }
+    .link-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      border-radius: 13px;
+      padding: 9px 12px;
+      font-weight: 700;
+    }
+    .backup textarea {
+      display: block;
+      width: 100%;
+      min-height: 88px;
+      margin-top: 6px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--soft);
+      color: inherit;
+      font: 16px/1.35 Inter, system-ui, sans-serif;
+    }
+    .backup input[type=file] { display: block; margin-top: 6px }
+    .backup-reminder { padding: 9px 12px; border-radius: 12px; color: #663b08; background: #ffedc9 }
+    dialog {
+      width: min(420px, 90vw);
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--fg);
+    }
+    dialog::backdrop { background: #00151dc9 }
+    #app.lock { background: var(--ink); color: white }
+    main {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scroll-padding: 14px;
+    }
+    .wrap { max-width: 560px; margin: auto; padding: 18px 14px }
+    footer { flex-shrink: 0; background: var(--paper); border-top: 1px solid var(--line) }
+    .lock footer { background: var(--ink); border-color: #284754 }
+    footer .wrap { padding-block: 9px }
+    button, input, select {
+      font: 600 14px/1.25 Inter, system-ui, sans-serif;
+      color: inherit;
+      border: 0;
+      background: var(--soft);
+      border-radius: 13px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 9px 12px;
+      touch-action: manipulation;
+    }
+    input, select { font-size: 16px; width: 100%; border: 1px solid var(--line) }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform .12s, background-color .15s;
+    }
+    button:active:enabled { transform: scale(.96) }
+    :focus-visible { outline: 3px solid #1785da; outline-offset: 2px }
+    :disabled { opacity: .48; cursor: default }
+    h1, h2, h3, strong, .num { font-family: var(--display); line-height: 1.1; margin: 0 }
+    h1 { font-size: clamp(34px, 9.6vw, 44px); letter-spacing: -.045em; margin: 12px 0 18px }
+    h2 { font-size: 21px; letter-spacing: -.03em }
+    h3 { font-size: 18px; letter-spacing: -.035em }
+    p { margin: 8px 0 }
+    small, .note { color: var(--muted); font-size: 13px }
+    .row, .brand, .streak, nav { display: flex; align-items: center; gap: 8px }
+    .row { justify-content: space-between }
+    .brand { font: 700 19px var(--display); letter-spacing: -.04em }
+    .mark, .tick {
+      display: inline-grid;
+      place-items: center;
+      background: var(--pink);
+      color: var(--ink);
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+    }
+    svg { display: block; flex-shrink: 0 }
+    .stack { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr) }
+    .panel, article {
+      padding: 16px;
+      background: var(--paper);
+      color: var(--fg);
+      border-radius: 21px;
+    }
+    .lock article {
+      color-scheme: light;
+      --paper: #f5fbfd;
+      --fg: var(--ink);
+      --soft: #dfeef3;
+      --muted: #48616d;
+      --line: #cfdee4;
+    }
+    .lock article.checked { background: #ffe4ef; --soft: #fff5fa }
+    .streak { gap: 3px; font: 700 16px var(--display) }
+    .streak svg { color: var(--pink) }
+    .title { flex: 1 }
+    .meter { display: flex; gap: 3px; margin: 10px 0 12px }
+    .meter i { flex: 1; background: var(--line); height: 6px; border-radius: 6px }
+    .meter .on { background: var(--pink) }
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+    .actions button { flex: 1; padding-inline: 5px }
+    .step { font: 700 19px var(--display) }
+    .actions .same { flex: 1.45; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); background: transparent }
+    .actions .same:disabled { opacity: 1; border-color: transparent; color: #983154 }
+    .actions [aria-pressed=true], .primary { color: var(--ink); background: var(--pink) }
+    .actions .options { display: flex; width: 100%; gap: 6px }
+    .options button { font-size: 13px }
+    .actions input { flex: 1; text-align: center; min-width: 60px; padding-inline: 4px }
+    .number { font: 700 23px var(--display); letter-spacing: -.04em }
+    .number span { font-size: 15px; color: var(--muted) }
+    .summary, .success {
+      border-radius: 15px;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .summary { background: #ffdfdf; color: #96162a }
+    .summary span { display: block; font-size: 12px; font-weight: 500; margin-top: 2px }
+    .success { background: #c9f8df; color: #075139 }
+    .later { background: transparent; color: white; border: 1px solid #72919d }
+    .finish { width: 100%; font: 700 17px var(--display); min-height: 52px }
+    .finish:disabled { opacity: 1; background: #244553; color: #d7e9ef }
+    nav.wrap { padding: 4px; gap: 0; justify-content: space-evenly }
+    nav button { flex-direction: column; font-size: 11px; background: none; padding: 7px 4px; color: var(--muted) }
+    nav [aria-current=page] { color: var(--fg); font-weight: 700 }
+    nav [aria-current=page] svg { color: var(--pink); stroke-width: 2.6 }
+    #notice:not(:empty) { text-align: center; padding: 6px; color: #663b08; background: #ffedc9; font-size: 13px }
+    #notice button { color: var(--ink); background: white; margin-left: 6px }
+    .gridbox { overflow-x: auto; margin: 0 -12px; overscroll-behavior-inline: contain }
+    .week { display: grid; grid-template-columns: 44px repeat(7,minmax(44px,1fr)); min-width: 352px }
+    .week button { padding: 0; border: 2px solid var(--paper); font: 700 13px var(--display); flex-direction: column; gap: 0 }
+    .week .today { box-shadow: inset 0 0 0 2px var(--pink) }
+    .week .symbol { position: sticky; left: 0; display: grid; place-items: center; background: var(--paper) }
+    .week .date { background: none }
+    .stats { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; font-size: 14px }
+    .stats > :nth-child(3n) { text-align: right }
+    ol { padding-left: 21px; margin: 0 }
+    li + li { margin-top: 10px }
+    li::marker { font-weight: 700 }
+    code { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all }
+    label { flex: 1 }
+    #chart { width: 100%; font-size: 11px }
+    .sheet { background: var(--bg); border-radius: 24px 24px 0 0; height: 94%; margin-top: auto; overflow: auto; overscroll-behavior: contain }
+    .editing main { display: flex; background: #00151dc9; flex-direction: column }
+    .editing .wrap { width: 100% }
+    .editing footer:empty { display: none }
+    .sheet .wrap > .row { position: sticky; top: 0; background: var(--bg); padding-block: 6px; z-index: 1 }
+    @media (max-width: 384px) {
+      .wrap { padding-inline: 10px }
+      article, .panel { padding: 13px }
+      .gridpanel { margin-inline: -10px; padding-inline: 4px }
+      .gridbox { margin: 0 }
+      .gridpanel > .row, .gridpanel p { padding-inline: 6px }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; transform: none !important; animation: none !important }
+    }
+  </style>
+</head>
+<body>
+  <section id="install" hidden>
+    <div class="wrap">
+      <h1>Zainstaluj Nawyki na telefonie</h1>
+      <ol>
+        <li><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-4 4 4-4 4 4M8 9H5v12h14V9h-3"/></svg><span>1. Stuknij „Udostępnij” w Safari.</span></li>
+        <li><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8m-4-4v8"/></svg><span>2. Wybierz „Dodaj do ekranu początkowego”.</span></li>
+        <li><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg><span>3. Zostaw włączone „Otwórz jako aplikację” i stuknij „Dodaj”.</span></li>
+      </ol>
+      <p>Dane zapisują się tylko w zainstalowanej aplikacji na tym telefonie.</p>
+      <a id="browser-mode" href="./">Używaj w przeglądarce mimo to</a>
+    </div>
+  </section>
+  <div id="app" hidden>
+    <div id="notice" role="status"></div>
+    <main id="main"></main>
+    <footer></footer>
+  </div>
+  <dialog id="restore-dialog" class="panel" aria-labelledby="restore-title">
+    <h2 id="restore-title">Przywrócić dane z kopii?</h2>
+    <p>Ta operacja zastąpi całą historię i ustawienia w aplikacji.</p>
+    <form method="dialog" class="actions">
+      <button value="cancel" autofocus>Anuluj</button>
+      <button value="restore" class="primary">Zastąp dane</button>
+    </form>
+  </dialog>
+  <script src="./storage.js"></script>
+  <script>
+  {
+    const ADRES = "https://dominikwlodarczyk2002-ship-it.github.io/nawyki-web/";
+    const addresses = {
+      A: ADRES.replace('https://', 'webapp://'),
+      B: 'webapp://' + ADRES
+    };
+    const app = document.querySelector('#app');
+    const main = document.querySelector('main');
+    const footer = document.querySelector('footer');
+    const notice = document.querySelector('#notice');
+    const tabs = ['Dziś', 'Historia', 'Automatyzacje', 'Ustawienia'];
+    const habits = [
+      ['woda', 'Woda', 10],
+      ['wstawanie', 'Wstawanie od biurka', 8],
+      ['posilki', 'Posiłki', 3],
+      ['suplementy', 'Suplementy', 3],
+      ['waga', 'Waga', 1],
+      ['rozciaganie', 'Rozciąganie', 3, true],
+      ['pamietnik', 'Pamiętnik', 1, true]
+    ];
+    const supplements = { tabletki: 'Tabletki', bialko: 'Białko', kolagen: 'Kolagen' };
+    const paths = {
+      check: 'M5 12l5 5L20 6',
+      woda: 'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13Z M9 15q0 2 2 3',
+      wstawanie: 'M14 4a2 2 0 1 1 4 0 2 2 0 1 1-4 0 M5 12l3-4 5-1 3 5 4 1 M13 7l-3 8-6 6 M11 13l5 3 2 6',
+      posilki: 'M4 3v6a3 3 0 0 0 6 0V3 M7 3v18 M19 21V3q-5 2-5 11h5',
+      suplementy: 'M4 12l8-8a5.65 5.65 0 0 1 8 8l-8 8a5.65 5.65 0 0 1-8-8Z M8 8l8 8',
+      waga: 'M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4Z M7 9q5-4 10 0 M12 12l2-4',
+      rozciaganie: 'M10 5a2 2 0 1 1 4 0 2 2 0 1 1-4 0 M3 6l9 5 9-5 M12 11v4l-7 6 M12 15l7 6',
+      pamietnik: 'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+      flame: 'M13 2q2 6-4 10l-2-5C-3 25 25 27 19 10q-1 3-3 3 2-6-3-11Z',
+      today: 'M4 6l2 2 4-5 M13 6h8 M4 16l2 2 4-5 M13 16h8',
+      history: 'M4 20V10h3v10Z M11 20V4h3v16Z M18 20v-7h3v7Z',
+      auto: 'M14 2 4 14h7l-1 8 10-12h-7Z',
+      settings: 'M3 7h4m4 0h10M3 17h10m4 0h4 M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+      prev: 'M15 5l-7 7 7 7',
+      next: 'M9 5l7 7-7 7'
+    };
+    function icon(name, size = 22) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+    }
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+
+    // Daty kalendarzowe przesuwamy lokalnie, także w tygodniu zmiany czasu.
+    const pad = n => String(n).padStart(2, '0');
+    const key = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    function dateOf(id) {
+      const [y, m, d] = id.split('-').map(Number);
+      return new Date(y, m-1, d, 12);
+    }
+    function shift(id, days) {
+      const d = dateOf(id);
+      d.setDate(d.getDate() + days);
+      return key(d);
+    }
+    const logical = d => d.getHours() < 4 ? shift(key(d), -1) : key(d);
+    const monday = id => shift(id, -((dateOf(id).getDay()+6) % 7));
+    const range = n => Array.from({length: n}, (_, i) => i);
+    const week = id => range(7).map(i => shift(monday(id), i));
+    const label = id => dateOf(id).toLocaleDateString('pl-PL', {day:'numeric', month:'short'});
+    const kg = n => n.toFixed(1).replace('.', ',');
+    const hourStart = d => +d - d.getMinutes()*60000 - d.getSeconds()*1000 - d.getMilliseconds();
+    const configPath = 'config/ustawienia';
+    const defaults = { od: 8, do: 22, wylaczoneDo: null, wylaczoneCalkiem: false };
+    const empty = dzien => ({
+      dzien, woda: 0, wstawanie: 0, posilki: 0, tabletki: false, bialko: false,
+      kolagen: false, rozciaganie: 0, pamietnik: 0, waga: null, checkins: [], drzemki: []
+    });
+    const db = createLocalDatabase();
+    const storageMessage = 'Pamięć lokalna jest niedostępna. Sprawdź wolne miejsce i ustawienia prywatności Safari.';
+    let lastBackup = null, backupStatus = '', pendingRestore;
+    let error = '', daysReady = false, configReady = false;
+    let now = new Date(), today = logical(now), cfg = defaults;
+    let tab = 0, offset = 0, edit = '', session = '', confirmed = new Set();
+    let locked = false, view = '', observer, wakeTimer, historyScroll = 0;
+    const remote = new Map(), queues = new Map();
+    const ready = () => daysReady && configReady && !error;
+    const dayPath = id => 'days/' + id;
+    const clone = obj => JSON.parse(JSON.stringify(obj));
+    function latest(path) {
+      return remote.get(path) || (path === configPath ? defaults : empty(path.slice(5)));
+    }
+    function local(path) {
+      const q = queues.get(path);
+      const base = latest(path);
+      if (q?.failed && path === configPath) return base;
+      const data = {...base, ...q?.sending, ...q?.pending};
+      if (q?.failed) {
+        data.checkins = base.checkins;
+        data.drzemki = base.drzemki;
+      }
+      return data;
+    }
+    const day = id => local(dayPath(id));
+    function ids() {
+      return [...new Set([...remote.keys(), ...queues.keys()])]
+        .filter(p => p.startsWith('days/')).map(p => p.slice(5)).filter(id => id <= today).sort();
+    }
+
+    // Każdy dokument ma własną kolejkę. Nowe kliknięcia mogą dochodzić w trakcie set().
+    function change(path, patch, immediate = false) {
+      if (!ready()) return;
+      if (!queues.has(path)) queues.set(path, {pending: {}});
+      const q = queues.get(path);
+      // Po błędzie zwykła edycja nie może sama ponowić zwolnienia blokady.
+      if (q.failed) {
+        delete q.pending.checkins;
+        delete q.pending.drzemki;
+        if (path === configPath) q.pending = {};
+      }
+      Object.assign(q.pending, patch);
+      q.failed = '';
+      clearTimeout(q.timer);
+      q.timer = setTimeout(() => flush(path), immediate ? 0 : 400);
+      render();
+    }
+
+    function merge(path, patch) {
+      const base = latest(path);
+      const data = {...base, ...patch};
+      if (path !== configPath) {
+        for (const field of ['drzemki','checkins']) {
+          if (patch[field]) data[field] = [...new Set([...base[field], ...patch[field]])].sort();
+        }
+        data.zmieniono = new Date().toISOString();
+      }
+      return data;
+    }
+
+    function flush(path) {
+      const q = queues.get(path);
+      if (!q || q.sending || !ready()) return;
+      q.failed = '';
+      q.sending = q.pending;
+      q.pending = {};
+      try {
+        db.doc(path).set(merge(path, q.sending));
+        q.sending = null;
+        if (Object.keys(q.pending).length) {
+          clearTimeout(q.timer);
+          q.timer = setTimeout(() => flush(path), 400);
+        } else queues.delete(path);
+      } catch {
+        clearTimeout(q.timer);
+        q.pending = {...q.sending, ...q.pending};
+        q.sending = null;
+        q.failed = storageMessage;
+      }
+      render();
+    }
+
+    function storageUnavailable() {
+      error = storageMessage;
+      render();
+    }
+
+    function connect() {
+      try {
+        lastBackup = db.readBackup().lastBackup;
+      } catch {
+        storageUnavailable();
+        return;
+      }
+      db.collection('days').onSnapshot(snapshot => {
+        const rows = new Map();
+        for (const doc of snapshot.docs) {
+          if (doc.exists === false) continue;
+          const data = clone(doc.data());
+          if (!/^\d{4}-\d\d-\d\d$/.test(data.dzien) || key(dateOf(data.dzien)) !== data.dzien) continue;
+          const row = {...empty(data.dzien), ...data};
+          for (const field of ['checkins','drzemki']) {
+            row[field] = Array.isArray(row[field]) ? row[field].filter(t => typeof t === 'string' && Number.isFinite(Date.parse(t))) : [];
+          }
+          for (const field of ['woda','wstawanie','posilki','rozciaganie','pamietnik']) {
+            if (!Number.isSafeInteger(row[field]) || row[field] < 0) row[field] = 0;
+          }
+          if (!Number.isFinite(row.waga)) row.waga = null;
+          rows.set(dayPath(data.dzien), row);
+        }
+        for (const path of remote.keys()) if (path !== configPath && !rows.has(path)) remote.delete(path);
+        for (const [path, row] of rows) remote.set(path, row);
+        daysReady = true;
+        render();
+      }, storageUnavailable);
+      db.doc(configPath).onSnapshot(snapshot => {
+        const data = snapshot.exists ? clone(snapshot.data()) : {};
+        const config = {...defaults, ...data};
+        if (![config.od, config.do].every(h => Number.isInteger(h) && h >= 0 && h < 24) || config.do < config.od) {
+          config.od = 8;
+          config.do = 22;
+        }
+        remote.set(configPath, config);
+        configReady = true;
+        render();
+      }, storageUnavailable);
+    }
+
+    function total(row, field) {
+      if (field === 'suplementy') return Object.keys(supplements).filter(k => row[k]).length;
+      if (field === 'waga') return Number(row.waga !== null);
+      return row[field];
+    }
+    function streak([field, , goal, weekly]) {
+      const sums = new Map();
+      for (const id of ids()) {
+        const period = weekly ? monday(id) : id;
+        sums.set(period, (sums.get(period) || 0) + total(day(id), field));
+      }
+      const current = weekly ? monday(today) : today;
+      const step = weekly ? 7 : 1;
+      let best = 0, run = 0, last;
+      for (const [period, value] of sums) {
+        if (value < goal) continue;
+        run = last && shift(last, step) === period ? run + 1 : 1;
+        best = Math.max(best, run);
+        last = period;
+      }
+      return [last === current || last === shift(current, -step) ? run : 0, best];
+    }
+
+    // Okno obejmuje również ostatnią wskazaną godzinę. Po północy nadal liczy się poprzedni dzień.
+    function slots(id) {
+      const start = dateOf(id);
+      start.setHours(4,0,0,0);
+      const end = dateOf(shift(id, 1));
+      end.setHours(4,0,0,0);
+      const result = [];
+      for (let t = +start; t < +end; t += 3600000) {
+        const h = new Date(t).getHours();
+        if (h >= cfg.od && h <= cfg.do) result.push(t);
+      }
+      return result;
+    }
+    const checks = id => day(id).checkins.map(Date.parse).filter(t => t <= +now);
+    const answered = (times, t) => times.some(x => x >= t && x < t+3600000);
+    const disabled = () => cfg.wylaczoneCalkiem || Date.parse(cfg.wylaczoneDo) > +now;
+    function evaluate() {
+      now = new Date();
+      today = logical(now);
+      cfg = local(configPath);
+      const hour = hourStart(now);
+      const times = checks(today);
+      const last = Math.max(0, ...times);
+      const snooze = Math.max(0, ...day(today).drzemki.map(Date.parse).filter(t => t <= +now));
+      const until = snooze + 900000;
+      // Drzemka z końca godziny też musi wrócić bez możliwości przedłużenia.
+      const overdue = snooze > last && +now >= until && until >= hour;
+      const active = now.getHours() >= cfg.od && now.getHours() <= cfg.do;
+      const required = !last || (active && last < hour) || overdue;
+      locked = ready() && !disabled() && required && +now >= until;
+      if (locked) {
+        edit = '';
+        const token = today + '/' + hour;
+        if (session !== token) confirmed.clear();
+        session = token;
+      } else if (ready() && !required && !queues.has(dayPath(today))) {
+        session = '';
+        confirmed.clear();
+      }
+      clearTimeout(wakeTimer);
+      const deadlines = [hour+3600000, until, Date.parse(cfg.wylaczoneDo)].filter(t => t > +now);
+      wakeTimer = setTimeout(render, Math.min(...deadlines) - now + 30);
+      return {canSnooze: snooze < hour && !overdue, sleeping: until > +now && snooze > last, until};
+    }
+    function summary() {
+      const times = checks(today);
+      const missed = slots(today).filter(t => t+3600000 <= +now && !answered(times,t)).length;
+      let last = 0;
+      for (const id of ids()) last = Math.max(last, ...checks(id));
+      return `<div class="summary">Dziś pominięte godziny: ${missed}
+        <span>Ostatni check-in: ${last ? Math.floor((now-last)/60000)+' min temu' : 'brak'}</span></div>`;
+    }
+
+    function cards(id) {
+      const row = day(id);
+      const off = ready() ? '' : 'disabled';
+      return `<div class="stack">${habits.map(habit => {
+        const [field, name, goal, weekly] = habit;
+        const count = total(row, field);
+        const value = weekly ? week(id).reduce((sum, d) => sum + total(day(d), field), 0) : count;
+        const marked = locked && confirmed.has(field);
+        const detail = field === 'woda' ? `${count*250} ml` :
+          field === 'waga' && count ? kg(row.waga)+' kg' : weekly ? 'w tygodniu' : 'dziennie';
+        let controls = '';
+        if (field === 'suplementy') {
+          controls = `<div class="options">${Object.entries(supplements).map(([k, title]) =>
+            `<button data-toggle="${k}" aria-pressed="${!!row[k]}" ${off}>${row[k] ? icon('check',14) : ''}${title}</button>`
+          ).join('')}</div>`;
+        } else if (field === 'waga') {
+          controls = `<input id="weight" inputmode="decimal" autocomplete="off" aria-label="Waga w kilogramach"
+            placeholder="${count ? kg(row.waga) : '82,4'}" ${off}> kg
+            <button data-save ${off}>Zapisz</button>
+            ${edit && count ? `<button data-remove ${off}>Usuń</button>` : ''}`;
+        } else if (weekly) {
+          const text = field === 'pamietnik' ? 'Wpis w pamiętniku' : 'Zrobione';
+          controls = `<button data-toggle="${field}" aria-pressed="${!!count}" ${off}>
+            ${count ? icon('check',17) : ''}${text}</button>`;
+        } else {
+          controls = `<button class="step" data-delta="-1" aria-label="${name}, odejmij" ${count ? off : 'disabled'}>-1</button>
+            <button class="step primary" data-delta="1" aria-label="${name}, dodaj" ${field==='posilki' && count>=3 ? 'disabled' : off}>+1</button>`;
+        }
+        return `<article data-field="${field}" class="${marked ? 'checked' : ''}">
+          <div class="row">
+            ${marked ? `<span class="tick">${icon('check',20)}</span>` : icon(field)}
+            <h3 class="title">${name}</h3>
+            <span class="streak" aria-label="Bieżąca seria">${icon('flame',18)}${streak(habit)[0]}</span>
+          </div>
+          <div class="row"><div class="number">${value} <span>/ ${goal}</span></div><small>${detail}</small></div>
+          <div class="meter">${range(goal).map(i => `<i class="${i<value ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="actions">${controls}
+            ${locked ? `<button class="same" data-same ${marked ? 'disabled' : ''}>${marked ? 'Potwierdzone' : 'Bez zmian'}</button>` : ''}
+          </div>
+          ${field === 'waga' ? '<small id="validation" role="status"></small>' : ''}
+          ${field === 'pamietnik' && !count && dateOf(id).getDay() === 6 ? '<p class="note">Sobota - dzień na pamiętnik</p>' : ''}
+        </article>`;
+      }).join('')}</div>`;
+    }
+
+    function historyPage() {
+      const days = week(shift(today, offset*7));
+      const dateButton = (id, inner, title, attrs = '') =>
+        `<button data-day="${id}" class="${id===today ? 'today' : ''}" aria-label="${title}, ${label(id)}"
+          ${id>today ? 'disabled' : ''} ${attrs}>${inner}</button>`;
+      const grid = habits.map(([field,name,goal,weekly]) => {
+        const cells = days.map(id => {
+          const row = day(id), count = total(row,field);
+          const ratio = Math.min(1, count / (weekly ? 1 : goal));
+          const value = field === 'waga' && count ? kg(row.waga) : count || '';
+          const style = ratio ? `background:color-mix(in srgb,var(--pink) ${25+75*ratio}%,white);color:var(--ink)` : '';
+          return dateButton(id, value, name + ', ' + (value || 0), `data-target="${field}" style="${style}"`);
+        }).join('');
+        return `<div class="symbol" title="${name}">${icon(field,19)}</div>${cells}`;
+      }).join('');
+      const stats = habits.map(habit => {
+        const [cur,best] = streak(habit);
+        const unit = habit[3] ? 'tyg.' : 'dni';
+        return `<span>${habit[1]}</span><strong>${cur} ${unit}</strong><strong>${best} ${unit}</strong>`;
+      }).join('');
+      function effectiveness(list) {
+        let hits = 0, all = 0, count = 0;
+        for (const id of list) {
+          const times = checks(id);
+          const windowHours = slots(id);
+          all += windowHours.length;
+          count += times.length;
+          hits += windowHours.filter(t => answered(times,t)).length;
+        }
+        return `<strong>${hits} / ${all} godz.</strong><small>${count} check-inów</small>`;
+      }
+      return `<div class="stack">
+        <section class="panel gridpanel">
+          <div class="row">
+            <button data-week="-1" aria-label="Poprzedni tydzień">${icon('prev')}</button>
+            <strong>${label(days[0])} - ${label(days[6])} ${days[6].slice(0,4)}</strong>
+            <button data-week="1" aria-label="Następny tydzień" ${offset===0 ? 'disabled' : ''}>${icon('next')}</button>
+          </div>
+          <div class="gridbox"><div class="week"><span></span>
+            ${days.map((id,i) => dateButton(id, `${['Pn','Wt','Śr','Cz','Pt','So','Nd'][i]}<br>${Number(id.slice(-2))}`, 'Edytuj dzień', 'style="background:transparent"')).join('')}
+            ${grid}
+          </div></div>
+          <p class="note">Stuknij dzień lub wynik, żeby go poprawić. Mocniejszy kolor oznacza większy postęp.</p>
+        </section>
+        <section class="panel stack"><h2>Serie</h2>
+          <div class="stats"><small>Nawyk</small><small>Bieżąca</small><small>Rekord</small>${stats}</div>
+          <small>Trwający dzień lub tydzień nie przerywa serii.</small>
+        </section>
+        <section class="panel stack"><h2>Waga - ostatnie 30 dni</h2><div id="chart"></div></section>
+        <section class="panel stack"><h2>Skuteczność</h2>
+          <div class="stats"><span>Dziś</span>${effectiveness([today])}<span>Ten tydzień</span>${effectiveness(week(today))}</div>
+          <small>Godziny z odpowiedzią względem całego planu. Check-iny poza oknem liczą się tylko do liczby wpisów.</small>
+        </section>
+      </div>`;
+    }
+
+    function plot() {
+      const chart = document.getElementById('chart');
+      if (!chart) return;
+      const points = range(30).map(i => {
+        const id = shift(today, i-29);
+        return {id, i, value: day(id).waga};
+      }).filter(p => p.value !== null);
+      if (!points.length) {
+        chart.textContent = 'Brak pomiarów w tym okresie.';
+        return;
+      }
+      const w = chart.clientWidth;
+      const values = points.map(p => p.value);
+      const low = Math.min(...values)-1, high = Math.max(...values)+1;
+      const x = p => 46 + (w-56)*p.i/29;
+      const y = v => 12 + 112*(high-v)/(high-low);
+      chart.innerHTML = `<svg width="100%" height="152" viewBox="0 0 ${w} 152" role="img" aria-label="Trend wagi w kilogramach">
+        ${[low,(low+high)/2,high].map(v => `<text x="0" y="${y(v)+4}" fill="currentColor">${kg(v)}</text>
+          <path d="M43 ${y(v)}H${w}" stroke="var(--line)"/>`).join('')}
+        <polyline stroke="var(--pink)" stroke-width="2.5" fill="none" points="${points.map(p => x(p)+','+y(p.value)).join(' ')}"/>
+        ${points.map(p => `<circle cx="${x(p)}" cy="${y(p.value)}" r="3.5" fill="var(--pink)"><title>${label(p.id)} - ${kg(p.value)} kg</title></circle>`).join('')}
+        <text x="43" y="148" fill="currentColor">${label(shift(today,-29))}</text>
+        <text x="${w}" y="148" fill="currentColor" text-anchor="end">${label(today)}</text>
+      </svg><small>Ostatni pomiar - ${kg(values.at(-1))} kg, ${label(points.at(-1).id)}</small>`;
+    }
+
+    function shortcuts() {
+      const hours = range(cfg.do - cfg.od + 1).map(i => (cfg.od+i)+':00');
+      return `<div class="stack">
+        <section class="panel stack">
+          <h2>Adres do Skrótów</h2>
+          <p>W iOS 26 użytkownicy zgłaszają działanie adresów <code>webapp://</code>. Apple nie opisuje tego sposobu.</p>
+          <strong>Wariant A</strong>
+          <code>${escapeHTML(addresses.A)}</code>
+          <button data-copy="A">Kopiuj</button>
+          <strong>Wariant B, jeśli A nie otwiera aplikacji</strong>
+          <code>${escapeHTML(addresses.B)}</code>
+          <button data-copy="B">Kopiuj</button>
+          <small id="copied" role="status"></small>
+          <a class="link-button primary" href="${escapeHTML(addresses.A)}">Sprawdź teraz</a>
+          <p>Jeśli żaden wariant nie zadziała, otwórz zwykły adres. Safari pokaże ekran z prośbą o otwarcie aplikacji z ekranu początkowego.</p>
+          <code>${escapeHTML(ADRES)}</code>
+        </section>
+        <section class="panel stack">
+          <h2>Co pełną godzinę</h2>
+          <ol>
+            <li>Na iPhonie otwórz Skróty, wybierz Automatyzacja i stuknij „+”.</li>
+            <li>Wybierz „Pora dnia”, ustaw ${hours[0]} i powtarzanie codziennie.</li>
+            <li>Zaznacz „Uruchom natychmiast” i przejdź dalej.</li>
+            <li>Dodaj akcję „Otwórz URL”, wklej adres w wariancie A lub B i zapisz.</li>
+            <li>Utwórz osobną automatyzację dla każdej godziny z listy.</li>
+          </ol>
+          <strong>${hours.join(', ')}</strong>
+          <small>Po zmianie godzin w ustawieniach popraw też automatyzacje w Skrótach.</small>
+        </section>
+        <section class="panel stack">
+          <h2>Przy otwarciu rozpraszacza</h2>
+          <ol>
+            <li>Dodaj kolejną automatyzację. Wybierz „Aplikacja - jest otwierana”.</li>
+            <li>Zaznacz Instagram, YouTube, TikTok, Facebook, X i inne aplikacje, przy których tracisz czas.</li>
+            <li>Wybierz „Uruchom natychmiast”, dodaj „Otwórz URL”, wklej ten sam adres i zapisz.</li>
+          </ol>
+          <p>Jeśli masz już check-in w tej godzinie, zobaczysz zielony komunikat i możesz wrócić.</p>
+          <small>Blokada działa na tej stronie. Gdy strona jest zamknięta, otwierają ją automatyzacje iPhone’a.</small>
+        </section>
+      </div>`;
+    }
+    function settings() {
+      const off = ready() ? '' : 'disabled';
+      function picker(field, title) {
+        return `<label>${title}<select data-hour="${field}" ${off}>
+          ${range(24).map(h => `<option value="${h}" ${cfg[field]===h ? 'selected' : ''}
+            ${(field==='od' ? h>cfg.do : h<cfg.od) ? 'disabled' : ''}>${pad(h)}:00</option>`).join('')}
+        </select></label>`;
+      }
+      const status = cfg.wylaczoneCalkiem ? 'Blokada wyłączona' :
+        disabled() ? 'Wyłączona do ' + new Date(cfg.wylaczoneDo).toLocaleString('pl-PL') : 'Blokada włączona';
+      return `<div class="stack">
+        <section class="panel stack">
+          <h2>Godziny blokady</h2>
+          <div class="row">${picker('od','Od')}${picker('do','Do')}</div>
+          <small>Ostatnie pytanie o ${cfg.do}:00. Dzień zaczyna się o 4:00. Pierwsze otwarcie dnia wymaga odpowiedzi również poza oknem.</small>
+        </section>
+        <section class="panel stack">
+          <h2>Pstryczek bezpieczeństwa</h2>
+          <strong>${status}</strong>
+          <label>Wpisz WYLACZAM, żeby odblokować przyciski.
+            <input id="phrase" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" ${off}>
+          </label>
+          <button data-mode="day" disabled>Wyłącz blokadę na 24 h</button>
+          <button data-mode="forever" disabled>Wyłącz całkiem</button>
+          <button data-mode="on" disabled>Włącz z powrotem</button>
+        </section>
+        ${backupPanel(off)}
+      </div>`;
+    }
+
+    function backupPanel(off) {
+      const date = lastBackup ? new Date(lastBackup).toLocaleString('pl-PL') : 'brak';
+      const reminder = !lastBackup || Date.now() - Date.parse(lastBackup) >= 7 * 86400000;
+      return `<section class="panel stack backup">
+        <h2>Kopia zapasowa</h2>
+        <small>Ostatnia kopia - ${date}</small>
+        ${reminder ? '<div class="backup-reminder">Zrób kopię zapasową, żeby zachować historię i ustawienia.</div>' : ''}
+        <div class="actions">
+          <button data-backup="copy" ${off}>Kopiuj dane</button>
+          <button data-backup="download" ${off}>Pobierz plik</button>
+        </div>
+        <h3>Przywróć z kopii</h3>
+        <label>Wklej dane kopii
+          <textarea id="restore-text" spellcheck="false" ${off}></textarea>
+        </label>
+        <label>Lub wybierz plik
+          <input type="file" accept=".json,application/json" data-backup-file ${off}>
+        </label>
+        <button data-backup="restore" ${off}>Przywróć</button>
+        <small id="backup-status" role="status">${escapeHTML(backupStatus)}</small>
+      </section>`;
+    }
+
+    function showBackupStatus(message) {
+      backupStatus = message;
+      const status = document.getElementById('backup-status');
+      if (status) status.textContent = message;
+    }
+
+    function backupJSON() {
+      for (const [path, queue] of queues) {
+        if (!queue.failed) flush(path);
+      }
+      if (queues.size) throw new Error(storageMessage);
+      return JSON.stringify({
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        documents: db.readBackup().documents
+      }, null, 2);
+    }
+
+    function downloadBackup(json) {
+      const url = URL.createObjectURL(new Blob([json], {type: 'application/json'}));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'nawyki-kopia-' + key(new Date()) + '.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    async function exportBackup(action) {
+      let json;
+      try {
+        json = backupJSON();
+      } catch {
+        showBackupStatus('Nie można odczytać wszystkich danych. ' + storageMessage);
+        return;
+      }
+      try {
+        if (action === 'copy') await navigator.clipboard.writeText(json);
+        else downloadBackup(json);
+      } catch {
+        showBackupStatus(action === 'copy' ? 'Nie udało się skopiować danych. Wybierz „Pobierz plik”.' :
+          'Nie udało się pobrać pliku. Spróbuj ponownie.');
+        return;
+      }
+      const date = JSON.parse(json).exportedAt;
+      const message = action === 'copy' ? 'Skopiowano dane do schowka.' : 'Rozpoczęto pobieranie kopii.';
+      try {
+        db.markBackup(date);
+        lastBackup = date;
+        showBackupStatus(message);
+        render();
+      } catch {
+        showBackupStatus(message + ' Nie udało się zapisać daty kopii.');
+      }
+    }
+
+    function parseBackup(text) {
+      const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+      const isTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+      const isHour = value => Number.isInteger(value) && value >= 0 && value <= 23;
+      const invalid = () => { throw new Error('Niepoprawny format kopii'); };
+      const backup = JSON.parse(text);
+      if (!isObject(backup) || backup.version !== 1 || !isTime(backup.exportedAt) ||
+          !isObject(backup.documents)) invalid();
+      for (const [path, data] of Object.entries(backup.documents)) {
+        if (!isObject(data)) invalid();
+        if (path === configPath) {
+          if (!Object.keys(data).every(field => Object.hasOwn(defaults, field)) ||
+              !isHour(data.od) || !isHour(data.do) || data.od > data.do ||
+              typeof data.wylaczoneCalkiem !== 'boolean' ||
+              (data.wylaczoneDo !== null && !isTime(data.wylaczoneDo))) invalid();
+          continue;
+        }
+        const id = path.slice(5);
+        if (!/^days\/\d{4}-\d{2}-\d{2}$/.test(path) || key(dateOf(id)) !== id || data.dzien !== id) invalid();
+        const fields = empty(id);
+        if (!Object.keys(data).every(field => Object.hasOwn(fields, field) || field === 'zmieniono')) invalid();
+        if (['woda','wstawanie','posilki','rozciaganie','pamietnik']
+          .some(field => !Number.isSafeInteger(data[field]) || data[field] < 0)) invalid();
+        if (Object.keys(supplements).some(field => typeof data[field] !== 'boolean')) invalid();
+        if (data.waga !== null && !Number.isFinite(data.waga)) invalid();
+        if (['checkins','drzemki'].some(field => !Array.isArray(data[field]) || !data[field].every(isTime))) invalid();
+        if ('zmieniono' in data && !isTime(data.zmieniono)) invalid();
+      }
+      return backup.documents;
+    }
+
+    const restoreDialog = document.getElementById('restore-dialog');
+
+    function requestRestore() {
+      try {
+        pendingRestore = parseBackup(document.getElementById('restore-text').value);
+      } catch {
+        showBackupStatus('Nieprawidłowa kopia. Wklej JSON lub wybierz plik kopii utworzony w Nawykach.');
+        return;
+      }
+      restoreDialog.returnValue = 'cancel';
+      restoreDialog.showModal();
+    }
+
+    function finishRestore() {
+      if (restoreDialog.returnValue !== 'restore') {
+        pendingRestore = undefined;
+        return;
+      }
+      try {
+        db.restore(pendingRestore);
+        for (const queue of queues.values()) clearTimeout(queue.timer);
+        queues.clear();
+        confirmed.clear();
+        session = '';
+        const input = document.getElementById('restore-text');
+        if (input) input.value = '';
+        showBackupStatus('Przywrócono dane z kopii.');
+        render();
+        if (locked) notice.textContent = backupStatus;
+      } catch {
+        showBackupStatus('Nie udało się przywrócić kopii. ' + storageMessage);
+      } finally {
+        pendingRestore = undefined;
+      }
+    }
+
+    async function loadBackupFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const target = document.getElementById('restore-text');
+        if (!target) return;
+        target.value = text;
+        showBackupStatus('Wczytano plik. Stuknij „Przywróć”, żeby sprawdzić kopię.');
+      } catch {
+        showBackupStatus('Nie udało się odczytać pliku kopii.');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function updatePhrase() {
+      const phrase = document.getElementById('phrase');
+      if (!phrase) return;
+      for (const button of main.querySelectorAll('[data-mode]')) {
+        button.disabled = !ready() || phrase.value !== 'WYLACZAM';
+      }
+    }
+
+    let lastHTML = '', lastFooter = '';
+    function render() {
+      const {canSnooze, sleeping, until} = evaluate();
+      const failed = [...queues.values()].find(q => q.failed);
+      if (error) notice.textContent = error;
+      else if (failed) {
+        notice.innerHTML = `Nie zapisano. ${escapeHTML(failed.failed)}
+          <button data-retry>Ponów zapis</button>`;
+      } else notice.textContent = '';
+
+      const nextView = locked ? 'lock'+session : edit ? 'edit'+edit : tab+'-'+today;
+      const switched = view !== nextView;
+      const brand = `<div class="brand"><span class="mark">${icon('check',20)}</span>Nawyki</div>`;
+      let html = '', bottom = '';
+      if (locked) {
+        const left = habits.length - confirmed.size;
+        html = `<div class="wrap" role="dialog" aria-modal="true" aria-labelledby="question">
+          <div class="row">${brand}
+            ${canSnooze ? '<button class="later" data-snooze>Za 15 min</button>' : '<strong>Bez drzemki</strong>'}
+          </div>
+          <h1 id="question">Hej, jak tam<br>twoje nawyki?</h1>
+          ${summary()}${cards(today)}
+        </div>`;
+        bottom = `<div class="wrap"><button data-done class="primary finish" ${left ? 'disabled' : ''}>
+          ${left ? `Zostało ${left} do potwierdzenia` : 'Gotowe'}</button></div>`;
+      } else if (edit) {
+        html = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Edycja dnia">
+          <div class="wrap stack"><div class="row"><h2>${label(edit)} ${edit.slice(0,4)}</h2>
+          <button data-close>Zamknij</button></div>
+          <small>Zmiany zapisują się od razu. Edycja nie dodaje check-inu.</small>
+          ${cards(edit)}</div></div>`;
+      } else {
+        const date = dateOf(today).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
+        let content = '';
+        if (tab === 0) {
+          const status = disabled() ? 'Blokada wyłączona' : sleeping ?
+            'Drzemka do ' + new Date(until).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}) :
+            'Wszystko odhaczone - wracaj do pracy';
+          content = (ready() ? `<div class="success">${status}</div>${summary()}` : '') + cards(today);
+        } else if (tab === 1) content = historyPage();
+        else if (tab === 2) content = shortcuts();
+        else content = settings();
+        html = `<div class="wrap"><div class="row">${brand}<small>${date}</small></div>
+          <h1>${tabs[tab]}</h1>${content}</div>`;
+        bottom = `<nav class="wrap" aria-label="Zakładki">${tabs.map((name,i) =>
+          `<button data-tab="${i}" ${i===tab ? 'aria-current="page"' : ''}>
+            ${icon(['today','history','auto','settings'][i])}${name}</button>`).join('')}</nav>`;
+      }
+      app.className = locked ? 'lock' : edit ? 'editing' : '';
+      // Zachowujemy formularz przy identycznym odczycie danych.
+      if (html !== lastHTML || switched) {
+        const scroll = main.querySelector('.sheet') || main;
+        const top = scroll.scrollTop;
+        const focused = document.activeElement;
+        const inputs = [...main.querySelectorAll('input[id], textarea[id]')];
+        const focusedButton = [...main.querySelectorAll('button')].indexOf(focused);
+        observer?.disconnect();
+        main.innerHTML = html;
+        lastHTML = html;
+        const target = main.querySelector('.sheet') || main;
+        if (!switched) {
+          for (const old of inputs) {
+            const input = document.getElementById(old.id);
+            if (!input) continue;
+            input.value = old.value;
+            if (old === focused) input.focus({preventScroll:true});
+          }
+          if (focusedButton >= 0) main.querySelectorAll('button')[focusedButton]?.focus({preventScroll:true});
+          target.scrollTop = top;
+        } else {
+          target.scrollTop = view.startsWith('edit') && tab===1 && !locked ? historyScroll : 0;
+        }
+        updatePhrase();
+        const chart = document.getElementById('chart');
+        if (chart) {
+          plot();
+          if (typeof ResizeObserver !== 'undefined') {
+            observer = new ResizeObserver(plot);
+            observer.observe(chart);
+          }
+        }
+      }
+      if (bottom !== lastFooter) {
+        footer.innerHTML = bottom;
+        lastFooter = bottom;
+      }
+      view = nextView;
+      writeSession('nawyki:widok', JSON.stringify({tab, session, confirmed: [...confirmed]}));
+    }
+
+    async function copyAddress(variant) {
+      const result = document.getElementById('copied');
+      try {
+        await navigator.clipboard.writeText(addresses[variant]);
+        result.textContent = 'Skopiowano';
+      } catch {
+        result.textContent = 'Zaznacz adres powyżej i skopiuj go ręcznie.';
+      }
+    }
+    function handleCard(button, field) {
+      const id = edit || today;
+      const row = day(id);
+      const data = button.dataset;
+      let patch;
+      if ('delta' in data) {
+        const value = row[field] + Number(data.delta);
+        if (value < 0 || (field === 'posilki' && value > 3)) return;
+        patch = {[field]: value};
+      } else if (data.toggle) {
+        const k = data.toggle;
+        patch = {[k]: field === 'suplementy' ? !row[k] : Number(!row[k])};
+      } else if ('save' in data) {
+        const input = document.getElementById('weight');
+        const text = input.value.trim().replace(',', '.');
+        const value = Number(text);
+        if (!/^\d{1,3}(\.\d)?$/.test(text) || value <= 20 || value >= 400) {
+          document.getElementById('validation').textContent = 'Podaj wagę powyżej 20 i poniżej 400 kg, np. 82,4.';
+          input.focus();
+          return;
+        }
+        input.value = '';
+        input.blur();
+        patch = {waga: value};
+      } else if ('remove' in data) patch = {waga:null};
+      else if (!('same' in data)) return;
+      if (locked) confirmed.add(field);
+      if (patch) change(dayPath(id), patch);
+      else render();
+    }
+
+    function click(event) {
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+      const data = button.dataset;
+      if ('retry' in data) {
+        for (const [path,q] of queues) {
+          if (!q.failed) continue;
+          flush(path);
+        }
+        render();
+        return;
+      }
+      if (today !== logical(new Date()) || hourStart(now) !== hourStart(new Date())) {
+        render();
+        return;
+      }
+      if ('tab' in data) {
+        tab = Number(data.tab);
+        render();
+      } else if ('week' in data) {
+        offset = Math.min(0, offset + Number(data.week));
+        render();
+      } else if (data.day) {
+        historyScroll = main.scrollTop;
+        edit = data.day;
+        render();
+        if (data.target) main.querySelector(`[data-field="${data.target}"]`)?.scrollIntoView({block:'center'});
+      } else if ('close' in data) {
+        edit = '';
+        render();
+      } else if ('copy' in data) copyAddress(data.copy);
+      else if (data.backup && ready()) {
+        if (data.backup === 'restore') requestRestore();
+        else exportBackup(data.backup);
+      } else if (ready()) {
+        const field = button.closest('article')?.dataset.field;
+        if (field) handleCard(button, field);
+        else if (locked && ('done' in data || 'snooze' in data)) {
+          if ('done' in data && confirmed.size !== habits.length) return;
+          const k = 'done' in data ? 'checkins' : 'drzemki';
+          change(dayPath(today), {[k]: [...day(today)[k],new Date().toISOString()]}, true);
+        } else if (data.mode && document.getElementById('phrase')?.value === 'WYLACZAM') {
+          document.getElementById('phrase').value = '';
+          updatePhrase();
+          change(configPath, {
+            wylaczoneCalkiem: data.mode === 'forever',
+            wylaczoneDo: data.mode === 'day' ? new Date(Date.now()+86400000).toISOString() : null
+          }, true);
+        }
+      }
+    }
+
+    function start(state = {}) {
+      if (Number.isInteger(state?.tab) && tabs[state.tab]) tab = state.tab;
+      session = state?.session || '';
+      confirmed = new Set(habits.map(h => h[0]).filter(k => state?.confirmed?.includes?.(k)));
+      app.addEventListener('click', click);
+      app.addEventListener('input', updatePhrase);
+      restoreDialog.addEventListener('close', finishRestore);
+      app.addEventListener('change', event => {
+        if (event.target.matches('[data-backup-file]')) loadBackupFile(event.target);
+        const field = event.target.dataset.hour;
+        if (field && ready()) change(configPath, {[field]: Number(event.target.value)});
+      });
+      app.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && event.target.id === 'weight') main.querySelector('[data-save]')?.click();
+        if (event.key === 'Escape' && edit && !locked) main.querySelector('[data-close]')?.click();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          // iOS może wstrzymać licznik opóźnionego zapisu po przełączeniu aplikacji.
+          for (const [path, q] of queues) {
+            if (q.sending || q.failed) continue;
+            clearTimeout(q.timer);
+            flush(path);
+          }
+        }
+        render();
+      });
+      window.addEventListener('focus', render);
+      window.addEventListener('pageshow', render);
+      setInterval(render, 30000);
+      render();
+      connect();
+    }
+    function readSession(name) {
+      try { return sessionStorage.getItem(name); } catch { return null; }
+    }
+
+    function writeSession(name, value) {
+      try { sessionStorage.setItem(name, value); } catch { /* Stan widoku jest opcjonalny. */ }
+    }
+
+    async function keepStorage() {
+      try { await navigator.storage?.persist?.(); } catch { /* Zapis lokalny nadal może działać. */ }
+    }
+
+    async function registerWorker() {
+      try {
+        await navigator.serviceWorker?.register('./sw.js', {scope: './'});
+      } catch (cause) {
+        console.warn('Nie udało się przygotować trybu offline.', cause);
+      }
+    }
+
+    function openApp() {
+      document.getElementById('install').hidden = true;
+      app.hidden = false;
+      let state = {};
+      try { state = JSON.parse(readSession('nawyki:widok')) || {}; } catch { /* Czysty widok. */ }
+      keepStorage();
+      start(state);
+    }
+
+    registerWorker();
+    if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ||
+        readSession('nawyki:przegladarka') === '1') {
+      openApp();
+    } else {
+      document.getElementById('install').hidden = false;
+      document.getElementById('browser-mode').addEventListener('click', event => {
+        event.preventDefault();
+        writeSession('nawyki:przegladarka', '1');
+        openApp();
+      });
+    }
+  }
+  </script>
+</body>
+</html>
