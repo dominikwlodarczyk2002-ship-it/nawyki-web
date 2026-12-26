@@ -1,6 +1,8 @@
 # Nawyki
 
-Nawyki to aplikacja webowa na iPhone'a. Przy otwarciu prosi o potwierdzenie ośmiu nawyków, w tym Celibatu, który liczy serię dni bez pornografii i masturbacji. Aplikacja ma reguły godzinowe, drzemkę i historię wyników. Otwieranie o wybranych porach ustawisz według instrukcji w zakładce Automatyzacje.
+Nawyki to aplikacja webowa na iPhone'a. Przy otwarciu prosi o potwierdzenie jedenastu nawyków, w tym Celibatu, który liczy serię dni bez pornografii i masturbacji. Aplikacja ma reguły godzinowe, drzemkę i historię wyników. Otwieranie o wybranych porach ustawisz według instrukcji w zakładce Automatyzacje.
+
+Pobudka i Pójście spać zapisują godziny i liczą serie dni na czas. Godziny możesz też zapisać ze Skrótów iOS za pomocą parametrów `?pobudka=` i `?spanie=` (np. `?pobudka=teraz`). Higiena snu zawiera edytowalną listę punktów dostępną również na ekranie „Czas spać”.
 
 1. Otwórz [Nawyki](https://dominikwlodarczyk2002-ship-it.github.io/nawyki-web/) w Safari na iPhonie.
 2. Stuknij „Udostępnij” i wybierz „Dodaj do ekranu początkowego”.

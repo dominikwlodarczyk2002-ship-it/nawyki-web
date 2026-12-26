@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Nawyki</title>
-  <meta name="description" content="Osiem nawyków, godzinowe potwierdzenia, drzemka i historia wyników.">
+  <meta name="description" content="Jedenaście nawyków, godzinowe potwierdzenia, drzemka i historia wyników.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -219,6 +219,32 @@
     .week button { padding: 0; border: 2px solid var(--paper); font: 700 13px var(--display); flex-direction: column; gap: 0 }
     .week .today { box-shadow: inset 0 0 0 2px var(--pink) }
     .week .lapse { background: #ffdfdf; color: #96162a }
+    .sleep-actions input { min-width: 100px }
+    .sleep-actions .accent { border: 2px solid var(--pink) }
+    .sleep-state { display: inline-block; padding: 3px 7px; border-radius: 6px }
+    .sleep-good { background: #c9f8df; color: #075139 }
+    .sleep-late { background: #ffdfdf; color: #96162a }
+    .week :is([data-target=pobudka], [data-target=spanie], [data-target=higiena]) { font-size: 11px }
+    .hygiene-list { display: grid; gap: 6px }
+    .hygiene-list button { justify-content: space-between; text-align: left; overflow-wrap: anywhere }
+    .hygiene-list button[aria-pressed=true] { color: var(--ink); background: var(--pink) }
+    .hygiene-box { display: grid; place-items: center; flex: 0 0 20px; height: 20px; border: 1px solid; border-radius: 5px }
+    .hygiene-setting { display: flex; flex-wrap: wrap; gap: 6px }
+    .hygiene-setting input { flex: 1 1 160px }
+    .bedtime .hygiene-list button { color: var(--fg); background: var(--paper) }
+    .bedtime .hygiene-list button[aria-pressed=true] { color: var(--ink); background: var(--pink) }
+    .bedtime-warning { color: #ff9aab }
+    .sleep-chart { display: grid; gap: 6px }
+    .night-row { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: center; gap: 6px }
+    .night-track { position: relative; height: 24px; border-radius: 6px; background: var(--soft); overflow: hidden }
+    .night-bar { position: absolute; inset-block: 4px; background: var(--pink); border-radius: 4px }
+    .night-goal { position: absolute; inset-block: 0; width: 2px; background: var(--fg); transform: translateX(-50%) }
+    .night-axis { margin-left: 30px }
+    .sleep-averages { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 0 }
+    .sleep-averages dd { margin: 0 }
+    .bedtime { min-height: 100%; display: grid; align-content: center; gap: 14px; text-align: center }
+    .bedtime .brand, .bedtime h1 { justify-content: center; margin: 0 }
+    .bedtime-hour { font: 700 clamp(52px,17vw,88px)/1 var(--display) }
     .week .symbol { position: sticky; left: 0; display: grid; place-items: center; background: var(--paper) }
     .week .date { background: none }
     .stats { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; font-size: 14px }
@@ -293,8 +319,16 @@
       ['waga', 'Waga', 1],
       ['rozciaganie', 'Rozciąganie', 3, true],
       ['pamietnik', 'Pamiętnik', 1, true],
-      ['celibat', 'Celibat', 1]
+      ['celibat', 'Celibat', 1],
+      ['pobudka', 'Pobudka', 1],
+      ['spanie', 'Pójście spać', 1],
+      ['higiena', 'Higiena snu', 1]
     ];
+    const sleepFields = {
+      pobudka: {nowLabel: 'Wstałem teraz', goal: 'celPobudki'},
+      spanie: {nowLabel: 'Idę spać teraz', goal: 'celSpania'}
+    };
+    const sleepKeys = Object.keys(sleepFields);
     const supplements = { tabletki: 'Tabletki', bialko: 'Białko', kolagen: 'Kolagen' };
     const celibatLabels = {true: 'Czysto', false: 'Wpadka', null: 'Brak odpowiedzi'};
     const paths = {
@@ -307,6 +341,9 @@
       rozciaganie: 'M10 5a2 2 0 1 1 4 0 2 2 0 1 1-4 0 M3 6l9 5 9-5 M12 11v4l-7 6 M12 15l7 6',
       pamietnik: 'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
       celibat: 'M6 6l12 12M18 6 6 18',
+      pobudka: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+      spanie: 'M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z',
+      higiena: 'M3 19V6m18 13v-6a2 2 0 0 0-2-2h-8v6m-8 0h18M3 11h4a2 2 0 0 1 2 2v4',
       flame: 'M13 2q2 6-4 10l-2-5C-3 25 25 27 19 10q-1 3-3 3 2-6-3-11Z',
       today: 'M4 6l2 2 4-5 M13 6h8 M4 16l2 2 4-5 M13 16h8',
       history: 'M4 20V10h3v10Z M11 20V4h3v16Z M18 20v-7h3v7Z',
@@ -345,18 +382,63 @@
     const kg = n => n.toFixed(1).replace('.', ',');
     const hourStart = d => +d - d.getMinutes()*60000 - d.getSeconds()*1000 - d.getMilliseconds();
     const configPath = 'config/ustawienia';
-    const defaults = { od: 8, do: 22, wylaczoneDo: null, wylaczoneCalkiem: false };
+    const defaults = {
+      od: 8, do: 22, wylaczoneDo: null, wylaczoneCalkiem: false, celPobudki: '07:00', celSpania: '23:00',
+      higienaPunkty: [
+        'Bez ekranu 30 min przed snem',
+        'Bez kofeiny po 14:00',
+        'Sypialnia ciemna i chłodna',
+        'Bez jedzenia 2 h przed snem'
+      ]
+    };
     const empty = dzien => ({
       dzien, woda: 0, wstawanie: 0, posilki: 0, tabletki: false, bialko: false,
-      kolagen: false, rozciaganie: 0, pamietnik: 0, waga: null, celibat: null, checkins: [], drzemki: []
+      kolagen: false, rozciaganie: 0, pamietnik: 0, waga: null, celibat: null, checkins: [], drzemki: [],
+      pobudka: null, spanie: null, drzemkaSnu: null, higiena: null
     });
+    const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const isHygiene = value => value === null || (isObject(value) &&
+      Object.values(value).every(item => typeof item === 'boolean'));
+    const isHygieneList = value => Array.isArray(value) &&
+      value.every(item => typeof item === 'string' && item.trim() !== '') &&
+      new Set(value).size === value.length;
+    const isClock = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+    const isTimestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+    const clockText = date => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    const clockOf = value => value ? clockText(new Date(value)) : '-';
+    const minuteOf = clock => Number(clock.slice(0,2))*60 + Number(clock.slice(3));
+    function atClock(id, clock) {
+      const minutes = minuteOf(clock);
+      const date = dateOf(minutes < 240 ? shift(id, 1) : id);
+      date.setHours(Math.floor(minutes/60), minutes%60, 0, 0);
+      return date;
+    }
+    function onTime(row, field) {
+      const value = row[field];
+      if (!value) return false;
+      const minute = minuteOf(clockOf(value));
+      const goal = minuteOf(cfg[sleepFields[field].goal]);
+      const logicalMinute = n => n < 240 ? n + 1440 : n;
+      return logicalMinute(minute) <= logicalMinute(goal) + 15;
+    }
+    function sleepDuration(start, end) {
+      if (!start || !end) return null;
+      const minutes = (Date.parse(end) - Date.parse(start))/60000;
+      return minutes >= 120 && minutes <= 960 ? minutes : null;
+    }
+    function durationText(minutes) {
+      if (minutes === null) return '-';
+      const rounded = Math.round(minutes);
+      return `${Math.floor(rounded/60)} h ${rounded%60} min`;
+    }
     const db = createLocalDatabase();
     const storageMessage = 'Pamięć lokalna jest niedostępna. Sprawdź wolne miejsce i ustawienia prywatności Safari.';
     let lastBackup = null, backupStatus = '', pendingRestore;
     let error = '', daysReady = false, configReady = false;
     let now = new Date(), today = logical(now), cfg = defaults;
     let tab = 0, offset = 0, edit = '', session = '', confirmed = new Set();
-    let locked = false, view = '', observer, wakeTimer, historyScroll = 0;
+    let locked = false, bedtimeLocked = false, view = '', observer, wakeTimer, historyScroll = 0;
+    let shortcutStatus = '';
     const remote = new Map(), queues = new Map();
     const ready = () => daysReady && configReady && !error;
     const dayPath = id => 'days/' + id;
@@ -372,10 +454,12 @@
       if (q?.failed) {
         data.checkins = base.checkins;
         data.drzemki = base.drzemki;
+        for (const field of [...sleepKeys, 'drzemkaSnu', 'higiena']) data[field] = base[field];
       }
       return data;
     }
     const day = id => local(dayPath(id));
+    const hygieneCount = row => cfg.higienaPunkty.filter(point => row.higiena?.[point] === true).length;
     function ids() {
       return [...new Set([...remote.keys(), ...queues.keys()])]
         .filter(p => p.startsWith('days/')).map(p => p.slice(5)).filter(id => id <= today).sort();
@@ -414,6 +498,7 @@
     function flush(path) {
       const q = queues.get(path);
       if (!q || q.sending || !ready()) return;
+      clearTimeout(q.timer);
       q.failed = '';
       q.sending = q.pending;
       q.pending = {};
@@ -460,6 +545,10 @@
           }
           if (!Number.isFinite(row.waga)) row.waga = null;
           if (typeof row.celibat !== 'boolean') row.celibat = null;
+          for (const field of [...sleepKeys, 'drzemkaSnu']) {
+            if (!isTimestamp(row[field])) row[field] = null;
+          }
+          if (!isHygiene(row.higiena)) row.higiena = null;
           rows.set(dayPath(data.dzien), row);
         }
         for (const path of remote.keys()) if (path !== configPath && !rows.has(path)) remote.delete(path);
@@ -474,6 +563,10 @@
           config.od = 8;
           config.do = 22;
         }
+        for (const {goal} of Object.values(sleepFields)) {
+          if (!isClock(config[goal])) config[goal] = defaults[goal];
+        }
+        if (!isHygieneList(config.higienaPunkty)) config.higienaPunkty = defaults.higienaPunkty;
         remote.set(configPath, config);
         configReady = true;
         render();
@@ -484,6 +577,8 @@
       if (field === 'suplementy') return Object.keys(supplements).filter(k => row[k]).length;
       if (field === 'waga') return Number(row.waga !== null);
       if (field === 'celibat') return Number(row.celibat === true);
+      if (Object.hasOwn(sleepFields, field)) return Number(onTime(row, field));
+      if (field === 'higiena') return Number(cfg.higienaPunkty.length > 0 && hygieneCount(row) === cfg.higienaPunkty.length);
       return row[field];
     }
     function streak([field, , goal, weekly]) {
@@ -501,7 +596,9 @@
         best = Math.max(best, run);
         last = period;
       }
-      const currentFailed = field === 'celibat' && day(today).celibat === false;
+      const row = day(today);
+      const currentFailed = field === 'celibat' ? row.celibat === false :
+        Object.hasOwn(sleepFields, field) && row[field] && !onTime(row, field);
       return [!currentFailed && (last === current || last === shift(current, -step)) ? run : 0, best];
     }
 
@@ -535,19 +632,27 @@
       const active = now.getHours() >= cfg.od && now.getHours() <= cfg.do;
       const required = !last || (active && last < hour) || overdue;
       locked = ready() && !disabled() && required && +now >= until;
+      const row = day(today);
+      const bedtime = +atClock(today, cfg.celSpania);
+      const sleepUntil = Date.parse(row.drzemkaSnu) + 900000;
+      bedtimeLocked = ready() && !disabled() && !row.spanie &&
+        +now >= bedtime - 1800000 && !(+now < sleepUntil);
       if (locked) {
         edit = '';
         const token = today + '/' + hour;
         if (session !== token) confirmed.clear();
+        if (!row.pobudka) confirmed.delete('pobudka');
         session = token;
       } else if (ready() && !required && !queues.has(dayPath(today))) {
         session = '';
         confirmed.clear();
       }
+      if (bedtimeLocked) edit = '';
       clearTimeout(wakeTimer);
-      const deadlines = [hour+3600000, until, Date.parse(cfg.wylaczoneDo)].filter(t => t > +now);
+      const deadlines = [hour+3600000, until, Date.parse(cfg.wylaczoneDo), bedtime-1800000, sleepUntil]
+        .filter(t => t > +now);
       wakeTimer = setTimeout(render, Math.min(...deadlines) - now + 30);
-      return {canSnooze: snooze < hour && !overdue, sleeping: until > +now && snooze > last, until};
+      return {canSnooze: snooze < hour && !overdue, sleeping: until > +now && snooze > last, until, bedtime};
     }
     function summary() {
       const times = checks(today);
@@ -558,11 +663,65 @@
         <span>Ostatni check-in: ${last ? Math.floor((now-last)/60000)+' min temu' : 'brak'}</span></div>`;
     }
 
+    function hygieneList(row, off) {
+      return `<div class="hygiene-list" role="group" aria-label="Punkty higieny snu">
+        ${cfg.higienaPunkty.map((point, index) => {
+          const checked = row.higiena?.[point] === true;
+          return `<button type="button" data-hygiene-point="${index}" aria-pressed="${checked}" ${off}>
+            ${escapeHTML(point)}<span class="hygiene-box" aria-hidden="true">${checked ? icon('check',14) : ''}</span>
+          </button>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function sleepCard(id, row, habit, off) {
+      const [field, name] = habit;
+      const [current, best] = streak(habit);
+      const marked = locked && confirmed.has(field);
+      const needsWake = locked && field === 'pobudka' && !row.pobudka;
+      const same = locked && !needsWake ? `<div class="actions">
+        <button class="same" data-same ${marked ? 'disabled' : off}>${marked ? 'Potwierdzone' : 'Bez zmian'}</button>
+      </div>` : '';
+      let content;
+      if (field === 'higiena') {
+        content = `<div class="number">${hygieneCount(row)}/${cfg.higienaPunkty.length}</div>${hygieneList(row, off)}`;
+      } else {
+        const {nowLabel, goal} = sleepFields[field];
+        const value = row[field];
+        const timely = onTime(row, field);
+        const minutes = field === 'spanie' ? sleepDuration(day(shift(id, -1)).spanie, row.pobudka) : null;
+        content = `<div class="row">
+          <div class="number">${clockOf(value)}</div>
+          <small>Cel ${cfg[goal]}</small>
+          ${value ? `<small class="sleep-state ${timely ? 'sleep-good' : 'sleep-late'}">${timely ? 'Na czas' : 'Spóźnienie'}</small>` : ''}
+        </div>
+        <div class="actions sleep-actions">
+          <input type="time" data-sleep-time="${field}" aria-label="${name} - godzina"
+            value="${value ? clockOf(value) : ''}" class="${needsWake ? 'accent' : ''}" ${off}>
+          ${edit ? `<button data-sleep-clear ${value ? off : 'disabled'}>Usuń godzinę</button>` :
+            `<button data-sleep-now class="${needsWake ? 'primary' : ''}" ${off}>${nowLabel}</button>`}
+        </div>
+        ${field === 'spanie' ? `<small>Ostatnia noc: ${durationText(minutes)}</small>` : ''}`;
+      }
+      return `<article data-field="${field}" class="stack${marked ? ' checked' : ''}">
+        <div class="row">
+          ${marked ? `<span class="tick">${icon('check',20)}</span>` : icon(field)}<h3 class="title">${name}</h3>
+        </div>
+        ${content}
+        <div class="row">
+          <small>Seria ${current} ${current === 1 ? 'dzień' : 'dni'}</small>
+          <small>Rekord ${best} ${best === 1 ? 'dzień' : 'dni'}</small>
+        </div>
+        ${same}
+      </article>`;
+    }
+
     function cards(id) {
       const row = day(id);
       const off = ready() ? '' : 'disabled';
       return `<div class="stack">${habits.map(habit => {
         const [field, name, goal, weekly] = habit;
+        if (Object.hasOwn(sleepFields, field) || field === 'higiena') return sleepCard(id, row, habit, off);
         const celibat = field === 'celibat';
         const [current, best] = streak(habit);
         const count = total(row, field);
@@ -614,20 +773,88 @@
       }).join('')}</div>`;
     }
 
+    function sleepWeek(days) {
+      const weekdays = ['Pn','Wt','Śr','Cz','Pt','So','Nd'];
+      const nightMinute = clock => {
+        const minute = minuteOf(clock);
+        return minute < 720 ? minute + 1440 : minute;
+      };
+      const position = minute => Math.max(0, Math.min(100, (minute - 1260)/8.4));
+      const bedtimeMinute = minuteOf(cfg.celSpania);
+      const sleepGoal = position(bedtimeMinute < 240 ? bedtimeMinute + 1440 : bedtimeMinute);
+      const wakeGoal = position(minuteOf(cfg.celPobudki) + 1440);
+      const times = {pobudka: [], spanie: []}, durations = [];
+      const rows = days.map((id, i) => {
+        const row = day(id);
+        for (const field of sleepKeys) {
+          if (row[field]) times[field].push(nightMinute(clockOf(row[field])));
+        }
+        const wake = day(shift(id, 1)).pobudka;
+        const minutes = sleepDuration(row.spanie, wake);
+        let bar = '';
+        let description = 'Brak pełnego zapisu nocy';
+        if (minutes !== null) {
+          durations.push(minutes);
+          const point = value => minuteOf(clockOf(value)) + (key(new Date(value)) === id ? 0 : 1440);
+          const start = position(point(row.spanie));
+          // Na osi pokazujemy godziny lokalne. Długość snu uwzględnia zmianę czasu.
+          const end = position(point(wake));
+          description = `${clockOf(row.spanie)} - ${clockOf(wake)}, ${durationText(minutes)}`;
+          if (end > start) bar = `<i class="night-bar" style="left:${start}%;width:${end-start}%"></i>`;
+        }
+        return `<div class="night-row"><small>${weekdays[i]}</small>
+          <div class="night-track" role="img" aria-label="${weekdays[i]}: ${description}" title="${description}">
+            ${bar}<i class="night-goal" style="left:${sleepGoal}%"></i><i class="night-goal" style="left:${wakeGoal}%"></i>
+          </div></div>`;
+      }).join('');
+      const mean = values => values.length ? values.reduce((sum, n) => sum+n, 0)/values.length : null;
+      const meanClock = values => {
+        const average = mean(values);
+        if (average === null) return '-';
+        const minute = Math.round(average)%1440;
+        return `${pad(Math.floor(minute/60))}:${pad(minute%60)}`;
+      };
+      return `<section class="panel stack"><h2>Sen w tym tygodniu</h2>
+        <small>Noce według dnia pójścia spać. Linie celów: ${cfg.celSpania} i ${cfg.celPobudki}.</small>
+        <div class="sleep-chart"><div class="row night-axis"><small>21:00</small><small>11:00</small></div>${rows}</div>
+        <dl class="sleep-averages">
+          <div><dt><small>Śr. pobudka</small></dt><dd><strong>${meanClock(times.pobudka)}</strong></dd></div>
+          <div><dt><small>Śr. spanie</small></dt><dd><strong>${meanClock(times.spanie)}</strong></dd></div>
+          <div><dt><small>Śr. długość</small></dt><dd><strong>${durationText(mean(durations))}</strong></dd></div>
+        </dl>
+      </section>`;
+    }
+
     function historyPage() {
       const days = week(shift(today, offset*7));
-      const dateButton = (id, inner, title, attrs = '', lapse = false) =>
-        `<button data-day="${id}" class="${id===today ? 'today' : ''}${lapse ? ' lapse' : ''}" aria-label="${title}, ${label(id)}"
+      const dateButton = (id, inner, title, attrs = '', tone = '') =>
+        `<button data-day="${id}" class="${id===today ? 'today' : ''} ${tone}" aria-label="${title}, ${label(id)}"
           ${id>today ? 'disabled' : ''} ${attrs}>${inner}</button>`;
       const grid = habits.map(([field,name,goal,weekly]) => {
         const cells = days.map(id => {
-          const row = day(id), count = total(row,field);
+          const row = day(id);
+          if (Object.hasOwn(sleepFields, field)) {
+            const value = row[field] ? clockOf(row[field]) : '';
+            const timely = onTime(row, field);
+            const tone = value ? (timely ? 'sleep-good' : 'sleep-late') : '';
+            const result = value ? value + (timely ? ', na czas' : ', spóźnienie') : 'brak danych';
+            return dateButton(id, value, name + ', ' + result, `data-target="${field}"`, tone);
+          }
+          if (field === 'higiena') {
+            const count = hygieneCount(row);
+            const size = cfg.higienaPunkty.length;
+            const percent = size ? count / size * 100 : 0;
+            const style = percent ? `background:linear-gradient(to top,var(--pink) ${percent}%,var(--soft) ${percent}%)` : '';
+            return dateButton(id, row.higiena ? `${count}/${size}` : '', `${name}, ${count} z ${size}`,
+              `data-target="${field}" style="${style}"`);
+          }
+          const count = total(row,field);
           const ratio = Math.min(1, count / (weekly ? 1 : goal));
           const lapse = field === 'celibat' && row.celibat === false;
           const value = lapse ? icon('celibat', 18) : field === 'waga' && count ? kg(row.waga) : count || '';
           const result = field === 'celibat' ? celibatLabels[row.celibat] : value || 0;
           const style = ratio ? `background:color-mix(in srgb,var(--pink) ${25+75*ratio}%,white);color:var(--ink)` : '';
-          return dateButton(id, value, name + ', ' + result, `data-target="${field}" style="${style}"`, lapse);
+          return dateButton(id, value, name + ', ' + result, `data-target="${field}" style="${style}"`, lapse ? 'lapse' : '');
         }).join('');
         return `<div class="symbol" title="${name}">${icon(field,19)}</div>${cells}`;
       }).join('');
@@ -660,6 +887,7 @@
           </div></div>
           <p class="note">Stuknij dzień lub wynik, żeby go poprawić. Mocniejszy kolor oznacza większy postęp.</p>
         </section>
+        ${sleepWeek(days)}
         <section class="panel stack"><h2>Serie</h2>
           <div class="stats"><small>Nawyk</small><small>Bieżąca</small><small>Rekord</small>${stats}</div>
           <small>Trwający dzień lub tydzień bez wyniku nie przerywa serii. Dzisiejsza wpadka w Celibacie przerywa ją od razu.</small>
@@ -700,6 +928,10 @@
 
     function shortcuts() {
       const hours = range(cfg.do - cfg.od + 1).map(i => (cfg.od+i)+':00');
+      const sleepAddresses = field => Object.entries(addresses).map(([variant, url]) => `
+        <strong>Wariant ${variant}</strong>
+        <code>${escapeHTML(url)}?${field}=teraz</code>
+        <button data-copy="${variant}" data-copy-sleep="${field}">Kopiuj</button>`).join('');
       return `<div class="stack">
         <section class="panel stack">
           <h2>Adres do Skrótów</h2>
@@ -737,6 +969,19 @@
           <p>Jeśli masz już check-in w tej godzinie, zobaczysz zielony komunikat i możesz wrócić.</p>
           <small>Blokada działa na tej stronie. Gdy strona jest zamknięta, otwierają ją automatyzacje iPhone’a.</small>
         </section>
+        <section class="panel stack">
+          <h2>Pobudka i pójście spać</h2>
+          <p>W Skrótach wybierz „Automatyzacja”, stuknij „+” i wybierz „Skupienie”, a potem „Sen”.
+            W każdej automatyzacji zaznacz „Uruchom natychmiast” i dodaj akcję „Otwórz URL” z jednym z poniższych adresów.</p>
+          <h3>Po włączeniu - zapisz pójście spać</h3>
+          ${sleepAddresses('spanie')}
+          <h3>Po wyłączeniu - zapisz pobudkę</h3>
+          ${sleepAddresses('pobudka')}
+          <small id="copied-sleep" role="status"></small>
+          <p>Jeśli masz ustawiony Harmonogram snu w Zdrowiu, możesz użyć automatyzacji „Sen” → „Pobudka” z adresem do zapisu pobudki.</p>
+          <small>Aplikacja webowa nie ma dostępu do Czasu przed ekranem ani do danych Zdrowia - Skróty przekazują jej tylko godzinę,
+            a w Ustawieniach iOS → Czas przed ekranem → Przestój możesz osobno zablokować inne aplikacje na noc.</small>
+        </section>
       </div>`;
     }
     function settings() {
@@ -754,6 +999,27 @@
           <h2>Godziny blokady</h2>
           <div class="row">${picker('od','Od')}${picker('do','Do')}</div>
           <small>Ostatnie pytanie o ${cfg.do}:00. Dzień zaczyna się o 4:00. Pierwsze otwarcie dnia wymaga odpowiedzi również poza oknem.</small>
+        </section>
+        <section class="panel stack">
+          <h2>Pobudka i pójście spać</h2>
+          <div class="row">
+            <label>Cel pobudki<input type="time" data-sleep-goal="celPobudki" value="${cfg.celPobudki}" required ${off}></label>
+            <label>Cel pójścia spać<input type="time" data-sleep-goal="celSpania" value="${cfg.celSpania}" required ${off}></label>
+          </div>
+          <small>Na czas oznacza najwyżej 15 min po celu. Wieczorna blokada zaczyna się 30 min przed celem.</small>
+        </section>
+        <section class="panel stack">
+          <h2>Higiena snu</h2>
+          ${cfg.higienaPunkty.map((point, index) => `<form class="hygiene-setting" data-hygiene-setting="${index}">
+            <input name="point" aria-label="Punkt ${index + 1}" value="${escapeHTML(point)}" required ${off}>
+            <button type="submit" ${off}>Zapisz</button>
+            <button type="button" data-hygiene-remove="${index}" ${off}>Usuń</button>
+          </form>`).join('')}
+          <form class="hygiene-setting" data-hygiene-setting="${cfg.higienaPunkty.length}">
+            <input name="point" aria-label="Nowy punkt" placeholder="Nowy punkt" required ${off}>
+            <button type="submit" ${off}>Dodaj</button>
+          </form>
+          <small id="hygiene-setting-status" role="status"></small>
         </section>
         <section class="panel stack">
           <h2>Pstryczek bezpieczeństwa</h2>
@@ -850,7 +1116,6 @@
     }
 
     function parseBackup(text) {
-      const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
       const isTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
       const isHour = value => Number.isInteger(value) && value >= 0 && value <= 23;
       const invalid = () => { throw new Error('Niepoprawny format kopii'); };
@@ -864,6 +1129,10 @@
               !isHour(data.od) || !isHour(data.do) || data.od > data.do ||
               typeof data.wylaczoneCalkiem !== 'boolean' ||
               (data.wylaczoneDo !== null && !isTime(data.wylaczoneDo))) invalid();
+          for (const {goal} of Object.values(sleepFields)) {
+            if (Object.hasOwn(data, goal) && !isClock(data[goal])) invalid();
+          }
+          if (Object.hasOwn(data, 'higienaPunkty') && !isHygieneList(data.higienaPunkty)) invalid();
           continue;
         }
         const id = path.slice(5);
@@ -877,6 +1146,10 @@
         if (Object.hasOwn(data, 'celibat') && data.celibat !== null && typeof data.celibat !== 'boolean') invalid();
         if (['checkins','drzemki'].some(field => !Array.isArray(data[field]) || !data[field].every(isTime))) invalid();
         if ('zmieniono' in data && !isTime(data.zmieniono)) invalid();
+        for (const field of [...sleepKeys, 'drzemkaSnu']) {
+          if (Object.hasOwn(data, field) && data[field] !== null && !isTime(data[field])) invalid();
+        }
+        if (Object.hasOwn(data, 'higiena') && !isHygiene(data.higiena)) invalid();
       }
       return backup.documents;
     }
@@ -943,19 +1216,37 @@
 
     let lastHTML = '', lastFooter = '';
     function render() {
-      const {canSnooze, sleeping, until} = evaluate();
+      const {canSnooze, sleeping, until, bedtime} = evaluate();
       const failed = [...queues.values()].find(q => q.failed);
       if (error) notice.textContent = error;
       else if (failed) {
         notice.innerHTML = `Nie zapisano. ${escapeHTML(failed.failed)}
           <button data-retry>Ponów zapis</button>`;
-      } else notice.textContent = '';
+      } else if (notice.textContent !== shortcutStatus) notice.textContent = shortcutStatus;
 
-      const nextView = locked ? 'lock'+session : edit ? 'edit'+edit : tab+'-'+today;
+      const nextView = bedtimeLocked ? 'bedtime-'+today : locked ? 'lock'+session : edit ? 'edit'+edit : tab+'-'+today;
       const switched = view !== nextView;
       const brand = `<div class="brand"><span class="mark">${icon('check',20)}</span>Nawyki</div>`;
       let html = '', bottom = '';
-      if (locked) {
+      if (bedtimeLocked) {
+        const row = day(today);
+        const done = hygieneCount(row);
+        const size = cfg.higienaPunkty.length;
+        const remaining = bedtime - now;
+        const timing = remaining > 0 ? `Zostało ${Math.ceil(remaining/60000)} min do celu.` :
+          remaining > -60000 ? 'Teraz jest godzina celu.' : `Spóźnienie: ${Math.floor(-remaining/60000)} min.`;
+        html = `<div class="wrap bedtime" role="dialog" aria-modal="true" aria-labelledby="bedtime-title">
+          <div class="brand"><span class="mark">${icon('spanie',20)}</span>Nawyki</div>
+          <h1 id="bedtime-title">Czas spać</h1>
+          <div class="bedtime-hour">${cfg.celSpania}</div>
+          <p>${timing}</p>
+          <h2>Higiena snu</h2>
+          ${hygieneList(row, '')}
+          <button class="primary finish" data-bedtime>Idę spać</button>
+          ${size === 0 || done < size ? `<small class="bedtime-warning" role="status">Higiena snu: ${done}/${size} - dzień niezaliczony</small>` : ''}
+          ${row.drzemkaSnu ? '' : '<button class="later" data-bedtime-snooze>Jeszcze 15 min</button>'}
+        </div>`;
+      } else if (locked) {
         const left = habits.length - confirmed.size;
         html = `<div class="wrap" role="dialog" aria-modal="true" aria-labelledby="question">
           <div class="row">${brand}
@@ -964,7 +1255,7 @@
           <h1 id="question">Hej, jak tam<br>twoje nawyki?</h1>
           ${summary()}${cards(today)}
         </div>`;
-        bottom = `<div class="wrap"><button data-done class="primary finish" ${left ? 'disabled' : ''}>
+        bottom = `<div class="wrap"><button data-done class="primary finish" ${left || !day(today).pobudka ? 'disabled' : ''}>
           ${left ? `Zostało ${left} do potwierdzenia` : 'Gotowe'}</button></div>`;
       } else if (edit) {
         html = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Edycja dnia">
@@ -989,13 +1280,14 @@
           `<button data-tab="${i}" ${i===tab ? 'aria-current="page"' : ''}>
             ${icon(['today','history','auto','settings'][i])}${name}</button>`).join('')}</nav>`;
       }
-      app.className = locked ? 'lock' : edit ? 'editing' : '';
+      app.className = locked || bedtimeLocked ? 'lock' : edit ? 'editing' : '';
+      footer.hidden = bedtimeLocked;
       // Zachowujemy formularz przy identycznym odczycie danych.
       if (html !== lastHTML || switched) {
         const scroll = main.querySelector('.sheet') || main;
         const top = scroll.scrollTop;
         const focused = document.activeElement;
-        const inputs = [...main.querySelectorAll('input[id], textarea[id]')];
+        const inputs = [...main.querySelectorAll('input[id]:not([data-sleep-time]), textarea[id]')];
         const focusedButton = [...main.querySelectorAll('button')].indexOf(focused);
         observer?.disconnect();
         main.innerHTML = html;
@@ -1031,21 +1323,121 @@
       writeSession('nawyki:widok', JSON.stringify({tab, session, confirmed: [...confirmed]}));
     }
 
-    async function copyAddress(variant) {
-      const result = document.getElementById('copied');
+    async function copyAddress(variant, field) {
+      const result = document.getElementById(field ? 'copied-sleep' : 'copied');
+      const address = addresses[variant] + (field ? `?${field}=teraz` : '');
       try {
-        await navigator.clipboard.writeText(addresses[variant]);
+        await navigator.clipboard.writeText(address);
         result.textContent = 'Skopiowano';
       } catch {
         result.textContent = 'Zaznacz adres powyżej i skopiuj go ręcznie.';
       }
     }
+    function saveSleep(id, field, value) {
+      if (locked && !bedtimeLocked && id === today && (field !== 'pobudka' || value)) {
+        confirmed.add(field);
+      }
+      const path = dayPath(id);
+      change(path, {[field]: value}, true);
+      flush(path);
+      if (queues.get(path)?.failed && confirmed.delete(field)) render();
+    }
+
+    function toggleHygiene(id, index) {
+      const point = cfg.higienaPunkty[Number(index)];
+      if (point === undefined) return;
+      const path = dayPath(id);
+      const row = day(id);
+      const previous = queues.get(path)?.pending.higiena ?? row.higiena;
+      const higiena = {...previous, [point]: row.higiena?.[point] !== true};
+      if (locked && !bedtimeLocked) confirmed.add('higiena');
+      change(path, {higiena}, true);
+      flush(path);
+      if (queues.get(path)?.failed && confirmed.delete('higiena')) render();
+    }
+
+    function submitHygieneSetting(event) {
+      const form = event.target;
+      if (!form.matches('[data-hygiene-setting]')) return;
+      event.preventDefault();
+      if (!ready() || locked || bedtimeLocked || tab !== 3 || edit) return;
+      const index = Number(form.dataset.hygieneSetting);
+      const input = form.elements.namedItem('point');
+      const point = input.value.trim();
+      const points = [...cfg.higienaPunkty];
+      const status = document.getElementById('hygiene-setting-status');
+      if (!point || points.some((item, i) => item === point && i !== index)) {
+        status.textContent = point ? 'Ten punkt już jest na liście.' : 'Wpisz tekst punktu.';
+        input.focus();
+        return;
+      }
+      if (points[index] === point) {
+        input.value = point;
+        status.textContent = '';
+        return;
+      }
+      points[index] = point;
+      change(configPath, {higienaPunkty: points}, true);
+    }
+
+    function processSleepShortcuts() {
+      if (!ready()) return;
+      const url = new URL(location.href);
+      const opened = new Date();
+      const entries = sleepKeys.filter(field => url.searchParams.has(field));
+      const notices = [];
+      let changedURL = false;
+      for (const field of entries) {
+        const raw = url.searchParams.get(field);
+        const stamp = raw === 'teraz' ? opened : isClock(raw) ? atClock(logical(opened), raw) :
+          /^\d{4}-\d{2}-\d{2}T/.test(raw) && isTimestamp(raw) ? new Date(raw) : null;
+        if (stamp) {
+          const id = logical(stamp);
+          const path = dayPath(id);
+          // Najpierw zapisujemy rozpoczętą ręczną edycję tego dnia.
+          if (queues.has(path)) flush(path);
+          if (queues.get(path)?.failed) continue;
+          const previous = latest(path)[field];
+          const keep = previous && (field === 'pobudka' ? Date.parse(previous) < +stamp : Date.parse(previous) > +stamp);
+          if (!keep && Date.parse(previous) !== +stamp) {
+            change(path, {[field]: stamp.toISOString()}, true);
+            flush(path);
+            if (queues.get(path)?.failed) continue;
+          }
+          const time = clockOf(keep ? previous : stamp).replace(/^0/, '');
+          notices.push(`${keep ? 'Zachowano dotychczasowy wpis' : 'Zapisano ze Skrótów'}: ${field} ${time}`);
+        } else {
+          notices.push(`Skróty: nieprawidłowa godzina (${field}).`);
+        }
+        url.searchParams.delete(field);
+        changedURL = true;
+      }
+      if (changedURL) {
+        history.replaceState(history.state, '', url.href);
+        shortcutStatus = notices.join(' · ');
+      }
+    }
+
+    function resume() {
+      processSleepShortcuts();
+      render();
+    }
+
     function handleCard(button, field) {
       const id = edit || today;
       const row = day(id);
       const data = button.dataset;
       let patch;
-      if (field === 'celibat' && Object.hasOwn(celibatLabels, data.celibat)) {
+      if (Object.hasOwn(sleepFields, field) && 'sleepNow' in data && !edit) {
+        saveSleep(id, field, new Date().toISOString());
+        return;
+      } else if (Object.hasOwn(sleepFields, field) && 'sleepClear' in data && edit) {
+        saveSleep(id, field, null);
+        return;
+      } else if (field === 'higiena' && 'hygienePoint' in data) {
+        toggleHygiene(id, data.hygienePoint);
+        return;
+      } else if (field === 'celibat' && Object.hasOwn(celibatLabels, data.celibat)) {
         const value = JSON.parse(data.celibat);
         if (value === true && id === today && row.celibat === false) return;
         if (value === null && locked) return;
@@ -1070,7 +1462,8 @@
         input.blur();
         patch = {waga: value};
       } else if ('remove' in data) patch = {waga:null};
-      else if (!('same' in data) || (field === 'celibat' && row.celibat === null)) return;
+      else if (!('same' in data) || (field === 'celibat' && row.celibat === null) ||
+        (field === 'pobudka' && !row.pobudka)) return;
       if (locked) confirmed.add(field);
       if (patch) change(dayPath(id), patch);
       else render();
@@ -1085,14 +1478,22 @@
           if (!q.failed) continue;
           flush(path);
         }
-        render();
+        resume();
         return;
       }
       if (today !== logical(new Date()) || hourStart(now) !== hourStart(new Date())) {
         render();
         return;
       }
-      if ('tab' in data) {
+      if (bedtimeLocked) {
+        if ('bedtime' in data) saveSleep(today, 'spanie', new Date().toISOString());
+        else if ('hygienePoint' in data) toggleHygiene(today, data.hygienePoint);
+        else if ('bedtimeSnooze' in data && !day(today).drzemkaSnu) {
+          const path = dayPath(today);
+          change(path, {drzemkaSnu: new Date().toISOString()}, true);
+          flush(path);
+        }
+      } else if ('tab' in data) {
         tab = Number(data.tab);
         render();
       } else if ('week' in data) {
@@ -1106,15 +1507,19 @@
       } else if ('close' in data) {
         edit = '';
         render();
-      } else if ('copy' in data) copyAddress(data.copy);
+      } else if ('copy' in data) copyAddress(data.copy, data.copySleep);
       else if (data.backup && ready()) {
         if (data.backup === 'restore') requestRestore();
         else exportBackup(data.backup);
       } else if (ready()) {
         const field = button.closest('article')?.dataset.field;
         if (field) handleCard(button, field);
+        else if ('hygieneRemove' in data && !locked && tab === 3 && !edit) {
+          const points = cfg.higienaPunkty.filter((_, index) => index !== Number(data.hygieneRemove));
+          change(configPath, {higienaPunkty: points}, true);
+        }
         else if (locked && ('done' in data || 'snooze' in data)) {
-          if ('done' in data && confirmed.size !== habits.length) return;
+          if ('done' in data && (confirmed.size !== habits.length || !day(today).pobudka)) return;
           const k = 'done' in data ? 'checkins' : 'drzemki';
           change(dayPath(today), {[k]: [...day(today)[k],new Date().toISOString()]}, true);
         } else if (data.mode && document.getElementById('phrase')?.value === 'WYLACZAM') {
@@ -1134,11 +1539,26 @@
       confirmed = new Set(habits.map(h => h[0]).filter(k => state?.confirmed?.includes?.(k)));
       app.addEventListener('click', click);
       app.addEventListener('input', updatePhrase);
+      app.addEventListener('submit', submitHygieneSetting);
       restoreDialog.addEventListener('close', finishRestore);
       app.addEventListener('change', event => {
         if (event.target.matches('[data-backup-file]')) loadBackupFile(event.target);
-        const field = event.target.dataset.hour;
-        if (field && ready()) change(configPath, {[field]: Number(event.target.value)});
+        if (!ready()) return;
+        const {hour, sleepGoal, sleepTime} = event.target.dataset;
+        const value = event.target.value;
+        if (hour) change(configPath, {[hour]: Number(value)});
+        if (sleepGoal) {
+          if (isClock(value)) change(configPath, {[sleepGoal]: value}, true);
+          else event.target.value = cfg[sleepGoal];
+        }
+        if (sleepTime && !bedtimeLocked && (value === '' || isClock(value))) {
+          if (today !== logical(new Date()) || hourStart(now) !== hourStart(new Date())) {
+            render();
+            return;
+          }
+          const id = edit || today;
+          saveSleep(id, sleepTime, value ? atClock(id, value).toISOString() : null);
+        }
       });
       app.addEventListener('keydown', event => {
         if (event.key === 'Enter' && event.target.id === 'weight') main.querySelector('[data-save]')?.click();
@@ -1153,13 +1573,14 @@
             flush(path);
           }
         }
-        render();
+        resume();
       });
-      window.addEventListener('focus', render);
-      window.addEventListener('pageshow', render);
+      window.addEventListener('focus', resume);
+      window.addEventListener('pageshow', resume);
       setInterval(render, 30000);
       render();
       connect();
+      resume();
     }
     function readSession(name) {
       try { return sessionStorage.getItem(name); } catch { return null; }
