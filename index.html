@@ -372,7 +372,8 @@
     const hourStart = d => +d - d.getMinutes()*60000 - d.getSeconds()*1000 - d.getMilliseconds();
     const configPath = 'config/ustawienia';
     const defaults = {
-      od: 8, do: 22, wylaczoneDo: null, wylaczoneCalkiem: false, celPobudki: '07:00', celSpania: '23:00',
+      od: 8, do: 22, wylaczoneDo: null, wylaczoneCalkiem: false, celPobudki: '06:30', celSpania: '23:00',
+      migracjaPobudki: 0,
       higienaPunkty: [
         'Bez ekranu 30 min przed snem',
         'Bez kofeiny po 14:00',
@@ -611,6 +612,11 @@
       now = new Date();
       today = logical(now);
       cfg = local(configPath);
+      // Jednorazowo (2026-12-27): cel pobudki 6:30 na prośbę Dominika, także gdy zapisane było 7:00.
+      if (ready() && cfg.migracjaPobudki !== 1) {
+        change(configPath, {celPobudki: '06:30', migracjaPobudki: 1}, true);
+        cfg = local(configPath);
+      }
       const hour = hourStart(now);
       const times = checks(today);
       const last = Math.max(0, ...times);
