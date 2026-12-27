@@ -136,7 +136,7 @@
     .row, .brand, .streak, nav { display: flex; align-items: center; gap: 8px }
     .row { justify-content: space-between }
     .brand { font: 700 19px var(--display); letter-spacing: -.04em }
-    .mark, .tick {
+    .mark {
       display: inline-grid;
       place-items: center;
       background: var(--pink);
@@ -163,7 +163,25 @@
     }
     .lock h2 small, .lock .completed { color: #b5cdd6 }
     .week .inactive { color: var(--muted) }
-    .lock article.checked { background: #ffe4ef; --soft: #fff5fa }
+    .quick { padding-block: 6px }
+    .quick h1 { font-size: 23px; margin: 4px 0 8px }
+    .quick .summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; font-size: 12px; padding: 5px 9px; margin-bottom: 5px }
+    .quick .summary span { margin: 0 }
+    .quick .stack { gap: 3px }
+    .quick h2 { font-size: 14px; color: #b5cdd6; margin-top: 3px }
+    .quick article { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 4px 5px 4px 9px; border-radius: 14px }
+    .quick .title { flex: 1 0 max-content; font-size: 16px }
+    .quick .title small { display: block; margin-top: 2px; font: 500 12px/1.2 Inter, system-ui, sans-serif; letter-spacing: normal }
+    .quick .actions { margin-left: auto; gap: 4px; max-width: 100% }
+    .quick .actions button { flex: none; padding-inline: 8px }
+    .quick #weight { width: 65px; flex: none }
+    .quick #validation:empty { display: none }
+    .quick article.checked { background: #cfdee4; color: #48616d }
+    .quick .checked .primary { background: var(--soft); color: inherit }
+    .risk { border-radius: 12px; color: #663b08; background: #ffedc9; margin-bottom: 8px; padding: 7px 10px; font-size: 13px }
+    .quick .risk { font-size: 12px; padding: 4px 8px; margin-bottom: 4px }
+    .recap { margin-bottom: 12px }
+    .recap .row { padding-block: 3px }
     .streak { gap: 3px; font: 700 16px var(--display) }
     .streak svg { color: var(--pink) }
     .title { flex: 1 }
@@ -173,9 +191,18 @@
     .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
     .actions button { flex: 1; padding-inline: 5px }
     .step { font: 700 19px var(--display) }
-    .actions .same { flex: 1.45; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); background: transparent }
-    .actions .same:disabled { opacity: 1; border-color: transparent; color: #983154 }
     .actions [aria-pressed=true], .primary { color: var(--ink); background: var(--pink) }
+    [data-field=celibat] .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      align-items: stretch;
+    }
+    .actions [data-celibat] { flex-direction: column; overflow-wrap: anywhere; background: var(--soft); color: var(--fg) }
+    .actions [data-celibat=null] { grid-column: 1 / -1 }
+    .actions [data-celibat][aria-pressed=true] { box-shadow: inset 0 0 0 2px currentColor }
+    .actions [data-celibat] small { color: inherit }
+    .limit { display: block; overflow-wrap: anywhere }
     .undo-answer {
       padding-inline: 0;
       background: none;
@@ -211,9 +238,10 @@
     .week { display: grid; grid-template-columns: 44px repeat(7,minmax(44px,1fr)); min-width: 352px }
     .week button { padding: 0; border: 2px solid var(--paper); font: 700 13px var(--display); flex-direction: column; gap: 0 }
     .week .today { box-shadow: inset 0 0 0 2px var(--pink) }
-    .week .lapse { background: #ffdfdf; color: #96162a }
+    .week .lapse, .actions button.lapse { background: #ffdfdf; color: #96162a }
+    .week .allowed { background: #ffedc9; color: #663b08 }
+    .week .clean, .actions button.clean { background: #c9f8df; color: #075139 }
     .sleep-actions input { min-width: 100px }
-    .sleep-actions .accent { border: 2px solid var(--pink) }
     .sleep-state { display: inline-block; padding: 3px 7px; border-radius: 6px }
     .sleep-good { background: #c9f8df; color: #075139 }
     .sleep-late { background: #ffdfdf; color: #96162a }
@@ -331,8 +359,10 @@
     };
     const sleepKeys = Object.keys(sleepFields);
     const supplements = { tabletki: 'Tabletki', bialko: 'Białko', kolagen: 'Kolagen' };
-    const celibatLabels = {true: 'Czysto', false: 'Wpadka', null: 'Brak odpowiedzi'};
+    const celibatLabels = {czysto: 'Czysto', raz: '1 raz', wiele: '2+ razy', twarda: 'Twarda wpadka'};
+    const celibatLevels = Object.keys(celibatLabels);
     const paths = {
+      clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2',
       check: 'M5 12l5 5L20 6',
       woda: 'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13Z M9 15q0 2 2 3',
       wstawanie: 'M14 4a2 2 0 1 1 4 0 2 2 0 1 1-4 0 M5 12l3-4 5-1 3 5 4 1 M13 7l-3 8-6 6 M11 13l5 3 2 6',
@@ -384,8 +414,8 @@
     const configPath = 'config/ustawienia';
     const defaults = {
       od: 8, do: 22, wylaczoneDo: null, wylaczoneCalkiem: false, celPobudki: '06:30', celSpania: '23:00',
-      migracjaPobudki: 0,
-      migracjaHigieny: 0, higienaPunkty: []
+      migracjaPobudki: 0, celibatEtykiety: {},
+      migracjaHigieny: 0, higienaPunkty: [], podsumowanieTygodnia: null
     };
     const oldHygienePoints = [
       'Bez ekranu 30 min przed snem',
@@ -399,11 +429,23 @@
       pobudka: null, spanie: null, drzemkaSnu: null, higiena: null
     });
     const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const isCelibatLabels = value => isObject(value) && Object.entries(value)
+      .every(([level, text]) => celibatLevels.includes(level) && typeof text === 'string');
+    function normalizeCelibat(value) {
+      if (value === true) return 'czysto';
+      if (value === false) return 'twarda';
+      return celibatLevels.includes(value) ? value : null;
+    }
+    function celibatLabel(level) {
+      return level === null ? 'Brak odpowiedzi' : escapeHTML(cfg.celibatEtykiety[level]?.trim() || celibatLabels[level]);
+    }
     const isHygiene = value => value === null || (isObject(value) &&
       Object.values(value).every(item => typeof item === 'boolean'));
     const isHygieneList = value => Array.isArray(value) &&
       value.every(item => typeof item === 'string' && item.trim() !== '') &&
       new Set(value).size === value.length;
+    const isSummaryDate = value => value === null || (typeof value === 'string' &&
+      /^\d{4}-\d\d-\d\d$/.test(value) && key(dateOf(value)) === value && monday(value) === value);
     const isClock = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
     const isTimestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
     const clockText = date => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -548,7 +590,7 @@
             if (!Number.isSafeInteger(row[field]) || row[field] < 0) row[field] = 0;
           }
           if (!Number.isFinite(row.waga)) row.waga = null;
-          if (typeof row.celibat !== 'boolean') row.celibat = null;
+          row.celibat = normalizeCelibat(row.celibat);
           for (const field of [...sleepKeys, 'drzemkaSnu']) {
             if (!isTimestamp(row[field])) row[field] = null;
           }
@@ -571,16 +613,26 @@
           if (!isClock(config[goal])) config[goal] = defaults[goal];
         }
         if (!isHygieneList(config.higienaPunkty)) config.higienaPunkty = defaults.higienaPunkty;
+        if (!isCelibatLabels(config.celibatEtykiety)) config.celibatEtykiety = {};
+        if (!isSummaryDate(config.podsumowanieTygodnia)) config.podsumowanieTygodnia = null;
         remote.set(configPath, config);
         configReady = true;
         render();
       }, storageUnavailable);
     }
 
+    function limitUsedBefore(id) {
+      const start = monday(id);
+      for (let d = start; d < id; d = shift(d, 1)) {
+        if (day(d).celibat === 'raz') return true;
+      }
+      return false;
+    }
     function total(row, field) {
       if (field === 'suplementy') return Object.keys(supplements).filter(k => row[k]).length;
       if (field === 'waga') return Number(row.waga !== null);
-      if (field === 'celibat') return Number(row.celibat === true);
+      if (field === 'celibat') return Number(row.celibat === 'czysto' ||
+        (row.celibat === 'raz' && !limitUsedBefore(row.dzien)));
       if (Object.hasOwn(sleepFields, field)) return Number(onTime(row, field));
       if (field === 'higiena') return Number(hygieneCount(row) === hygienePoints().length);
       return row[field];
@@ -629,9 +681,113 @@
         last = period;
       }
       const row = day(today);
-      const currentFailed = field === 'celibat' ? row.celibat === false :
+      const currentFailed = field === 'celibat' ? row.celibat !== null && !total(row, field) :
         Object.hasOwn(sleepFields, field) && row[field] && !onTime(row, field);
       return [!currentFailed && (last === current || last === previous(current)) ? run : 0, best];
+    }
+
+    const few = n => n%10 >= 2 && n%10 <= 4 && (n%100 < 12 || n%100 > 14);
+    function seriesText(n, weekly) {
+      const unit = weekly ? (n === 1 ? 'tydzień' : few(n) ? 'tygodnie' : 'tygodni') :
+        (n === 1 ? 'dzień' : 'dni');
+      return `${n} ${unit}`;
+    }
+    function streaksAtRisk() {
+      const result = [];
+      const weekend = [5,6,0].includes(dateOf(today).getDay());
+      for (const habit of requiredHabits(today)) {
+        const [field, name, goal, weekly] = habit;
+        if (field === 'celibat' || field === 'pobudka' || (weekly && !weekend)) continue;
+        const [n] = streak(habit);
+        if (n < 2) continue;
+        const left = goal - (weekly ? weeklyTotal(today, field) : total(day(today), field));
+        const verb = left === 1 ? 'został' : few(left) ? 'zostały' : 'zostało';
+        result.push(`${name} - seria ${seriesText(n, weekly)}, ${verb} ${left}${weekly ? ' w tym tygodniu' : ''}`);
+      }
+      return result;
+    }
+    function riskBanner() {
+      const risks = streaksAtRisk();
+      if (!risks.length) return '';
+      return `<aside class="risk" aria-label="Zagrożone serie">${risks.slice(0,3).join('<br>')}${risks.length > 3 ? ` <strong>+${risks.length-3}</strong>` : ''}</aside>`;
+    }
+
+    const mean = values => values.length ? values.reduce((sum, n) => sum+n, 0)/values.length : null;
+    function weeklySummary() {
+      if (today !== monday(today) || cfg.podsumowanieTygodnia === today) return '';
+      const days = week(shift(today,-1));
+      if (!days.some(id => {
+        const row = day(id);
+        return row.checkins.length || row.drzemki.length || row.drzemkaSnu || row.pobudka || row.spanie ||
+          row.higiena || row.celibat !== null || habits.some(([field]) => total(row, field) > 0);
+      })) return '';
+      const first = days[0], last = days[6];
+      const month = id => dateOf(id).toLocaleDateString('pl-PL', {month:'short'});
+      const dates = first.slice(-2) + (month(first) === month(last) ? '' : ' '+month(first)) +
+        '-' + last.slice(-2) + ' ' + month(last);
+      const nights = days.map(id => sleepDuration(day(id).spanie, day(shift(id,1)).pobudka))
+        .filter(n => n !== null);
+      let longest = 0, leader = '-';
+      const rows = habits.map(habit => {
+        const [field, name, goal, weekly] = habit;
+        const [run] = streak(habit);
+        const length = run * (weekly ? 7 : 1);
+        if (length > longest) {
+          longest = length;
+          leader = `${name} - ${seriesText(run, weekly)}`;
+        }
+        let result;
+        if (weekly) {
+          result = weeklyTotal(first, field) >= goal ? 'zaliczone' : 'niezaliczone';
+        } else {
+          const active = days.filter(id => scheduled(field,id));
+          const hits = active.filter(id => total(day(id),field) >= goal).length;
+          result = `${hits}/${active.length}${sleepKeys.includes(field) ? ' na czas' : ''}`;
+        }
+        if (field === 'celibat') return `<div class="row"><span>${name}</span><strong>${result} dni</strong></div>`;
+        return `<div class="row"><span>${name}</span><strong>${result}</strong></div>`;
+      }).join('');
+      return `<section class="panel stack recap"><h2>Twój tydzień ${dates}</h2><div>${rows}</div>
+        <div class="row">Średnia długość snu <strong>${durationText(mean(nights))}</strong></div>
+        <div>Najdłuższa bieżąca seria: <strong>${leader}</strong></div>
+        <button class="primary" data-dismiss-week>OK</button></section>`;
+    }
+
+    const eveningLead = 30 * 60000;
+    function badgeCount(date = now) {
+      const id = logical(date);
+      const row = day(id);
+      if (row.spanie) return requiredHabits(shift(id,1)).length;
+      const evening = +date >= +atClock(id, cfg.celSpania) - eveningLead;
+      return requiredHabits(id).length + (evening ? 1 + Number(!total(row,'higiena')) : 0);
+    }
+    function badgePermission() {
+      try {
+        if (typeof navigator.setAppBadge === 'function' && typeof navigator.clearAppBadge === 'function' &&
+            typeof window.Notification?.requestPermission === 'function') return Notification.permission;
+      } catch { /* Brak dostępu do uprawnień. */ }
+      return 'unsupported';
+    }
+    async function updateBadge() {
+      try {
+        if (!ready() || badgePermission() !== 'granted') return;
+        const count = badgeCount(new Date());
+        if (count) await navigator.setAppBadge(count);
+        else await navigator.clearAppBadge();
+      } catch { /* Odznaki mogą być wyłączone w systemie. */ }
+    }
+    async function enableBadge() {
+      try { await Notification.requestPermission(); } catch { /* Odczytaj aktualny stan. */ }
+      render();
+    }
+    function badgeSettings() {
+      const permission = badgePermission();
+      const status = permission === 'unsupported' ? 'Niedostępny - otwórz aplikację z ekranu głównego' :
+        permission === 'granted' ? 'Włączony' : 'Brak zgody - włącz w Ustawieniach iOS > Powiadomienia > Nawyki';
+      return `<section class="panel stack"><h2>Licznik na ikonie</h2>
+        <strong role="status">${status}</strong>
+        <button data-enable-badge ${permission === 'default' ? '' : 'disabled'}>Włącz licznik</button>
+        <small>Aplikacja nie wysyła powiadomień. Zgoda pozwala tylko wyświetlić licznik na ikonie.</small></section>`;
     }
 
     // Okno obejmuje również ostatnią wskazaną godzinę. Po północy nadal liczy się poprzedni dzień.
@@ -681,9 +837,10 @@
       locked = ready() && !disabled() && required && +now >= until;
       const row = day(today);
       const bedtime = +atClock(today, cfg.celSpania);
+      const evening = bedtime - eveningLead;
       const sleepUntil = Date.parse(row.drzemkaSnu) + 900000;
       bedtimeLocked = ready() && !disabled() && !row.spanie &&
-        +now >= bedtime - 1800000 && !(+now < sleepUntil);
+        +now >= evening && !(+now < sleepUntil);
       const needed = locked ? requiredHabits(today) : [];
       if (locked) {
         const token = today + '/' + hour;
@@ -710,7 +867,7 @@
       }
       if (bedtimeLocked) edit = '';
       clearTimeout(wakeTimer);
-      const deadlines = [hour+3600000, until, Date.parse(cfg.wylaczoneDo), bedtime-1800000, sleepUntil]
+      const deadlines = [hour+3600000, until, Date.parse(cfg.wylaczoneDo), evening, sleepUntil]
         .filter(t => t > +now);
       wakeTimer = setTimeout(render, Math.min(...deadlines) - now + 30);
       return {needed, canSnooze: snooze < hour && !overdue, sleeping: until > +now && snooze > last, until, bedtime};
@@ -738,8 +895,6 @@
     function sleepCard(id, row, habit, off) {
       const [field, name] = habit;
       const [current, best] = streak(habit);
-      const marked = locked && confirmed.has(field);
-      const needsWake = locked && field === 'pobudka' && !row.pobudka;
       let content;
       if (field === 'higiena') {
         content = `<div class="number">${hygieneCount(row)}/${hygienePoints().length}</div>${hygieneList(row, off)}`;
@@ -755,15 +910,15 @@
         </div>
         <div class="actions sleep-actions">
           <input type="time" data-sleep-time="${field}" aria-label="${name} - godzina"
-            value="${value ? clockOf(value) : ''}" class="${needsWake ? 'accent' : ''}" ${off}>
+            value="${value ? clockOf(value) : ''}" ${off}>
           ${edit ? `<button data-sleep-clear ${value ? off : 'disabled'}>Usuń godzinę</button>` :
-            `<button data-sleep-now class="${needsWake ? 'primary' : ''}" ${off}>${nowLabel}</button>`}
+            `<button data-sleep-now ${off}>${nowLabel}</button>`}
         </div>
         ${field === 'spanie' ? `<small>Ostatnia noc: ${durationText(minutes)}</small>` : ''}`;
       }
-      return `<article data-field="${field}" class="stack${marked ? ' checked' : ''}">
+      return `<article data-field="${field}" class="stack">
         <div class="row">
-          ${marked ? `<span class="tick">${icon('check',20)}</span>` : icon(field)}<h3 class="title">${name}</h3>
+          ${icon(field)}<h3 class="title">${name}</h3>
         </div>
         ${content}
         <div class="row">
@@ -771,6 +926,53 @@
           <small>Rekord ${best} ${best === 1 ? 'dzień' : 'dni'}</small>
         </div>
       </article>`;
+    }
+
+    function milderAnswer(row, level) {
+      return !edit && celibatLevels.indexOf(level) < celibatLevels.indexOf(row.celibat);
+    }
+    function celibatControls(row, off) {
+      const used = limitUsedBefore(row.dzien);
+      const buttons = celibatLevels.map(level => {
+        const warning = level === 'raz' && used;
+        const tone = level === 'czysto' ? 'clean' : level === 'raz' && !used ? '' : 'lapse';
+        return `<button data-celibat="${level}" class="${tone}" aria-pressed="${row.celibat === level}"
+          ${milderAnswer(row, level) ? 'disabled' : off}>${celibatLabel(level)}${warning ? '<small>przerwie serię</small>' : ''}</button>`;
+      }).join('');
+      return buttons + (edit ? `<button data-celibat="null" aria-pressed="${row.celibat === null}" ${off}>${celibatLabel(null)}</button>` : '');
+    }
+
+    function quickRow(id, row, [field, name, goal, weekly]) {
+      const marked = confirmed.has(field);
+      const value = weekly ? weeklyTotal(id, field) : total(row, field);
+      const same = `<button data-same aria-label="Bez zmian">${icon('check',19)}</button>`;
+      let state = `${weekly ? 'w tyg. ' : ''}${value}/${goal}`;
+      let controls, extra = '';
+      if (field === 'pobudka') {
+        state = clockOf(row.pobudka);
+        controls = `<button class="primary" data-sleep-now>${sleepFields.pobudka.nowLabel}</button>
+          <button data-clock aria-label="Ustaw godzinę pobudki" aria-expanded="false" aria-controls="wake-time">${icon('clock',19)}</button>`;
+        extra = `<input hidden id="wake-time" type="time" data-sleep-time="pobudka" aria-label="Godzina pobudki"
+          value="${row.pobudka ? state : ''}">`;
+      } else if (field === 'suplementy') {
+        controls = Object.entries(supplements).map(([k, title]) =>
+          `<button data-toggle="${k}" aria-label="${title}" aria-pressed="${!!row[k]}">${title[0]}</button>`
+        ).join('') + same;
+      } else if (field === 'waga') {
+        controls = `<input id="weight" inputmode="decimal" autocomplete="off" aria-label="Waga w kilogramach"
+          placeholder="${row.waga === null ? 'kg' : kg(row.waga)}"><button data-save>Zapisz</button>${same}`;
+        extra = '<small id="validation" role="status"></small>';
+      } else if (field === 'celibat') {
+        state = '';
+        controls = celibatControls(row, '');
+      } else {
+        controls = `<button class="primary" data-delta="1" aria-label="${name}, dodaj"
+          ${field === 'posilki' && value >= goal ? 'disabled' : ''}>+1</button>${same}`;
+      }
+      return `<article data-field="${field}" class="${marked ? 'checked' : ''}">
+        ${marked ? `<span aria-label="Potwierdzone" role="img">${icon('check',19)}</span>` : icon(field,19)}
+        <h3 class="title">${name}${state ? `<small>${state}</small>` : ''}</h3>
+        <div class="actions">${controls}</div>${extra}</article>`;
     }
 
     function cards(id) {
@@ -789,12 +991,12 @@
 
       function card(habit) {
         const [field, name, goal, weekly] = habit;
+        if (locked) return quickRow(id, row, habit);
         if (Object.hasOwn(sleepFields, field) || field === 'higiena') return sleepCard(id, row, habit, off);
         const celibat = field === 'celibat';
         const [current, best] = streak(habit);
         const count = total(row, field);
         const value = weekly ? weeklyTotal(id, field) : count;
-        const marked = locked && confirmed.has(field);
         const detail = field === 'woda' ? `${count*250} ml` :
           field === 'wstawanie' ? 'stanie przy biurku lub przerwa' :
           field === 'waga' && count ? kg(row.waga)+' kg' : weekly ? 'w tygodniu' : 'dziennie';
@@ -809,11 +1011,7 @@
             <button data-save ${off}>Zapisz</button>
             ${edit && count ? `<button data-remove ${off}>Usuń</button>` : ''}`;
         } else if (celibat) {
-          const lapseToday = id === today && row.celibat === false;
-          controls = `<button data-celibat="true" aria-pressed="${row.celibat === true}" ${lapseToday ? 'disabled' : off}>
-              ${lapseToday && !edit ? 'Dziś była wpadka' : celibatLabels.true}</button>
-            <button data-celibat="false" aria-pressed="${row.celibat === false}" ${off}>${celibatLabels.false}</button>
-            ${edit ? `<button data-celibat="null" aria-pressed="${row.celibat === null}" ${off}>${celibatLabels.null}</button>` : ''}`;
+          controls = celibatControls(row, off);
         } else if (weekly) {
           const text = field === 'pamietnik' ? 'Wpis w pamiętniku' : 'Zrobione';
           controls = `<button data-toggle="${field}" aria-pressed="${!!count}" ${off}>
@@ -822,20 +1020,19 @@
           controls = `<button class="step" data-delta="-1" aria-label="${name}, odejmij" ${count ? off : 'disabled'}>-1</button>
             <button class="step primary" data-delta="1" aria-label="${name}, dodaj" ${field==='posilki' && count>=3 ? 'disabled' : off}>+1</button>`;
         }
-        return `<article data-field="${field}" class="${marked ? 'checked' : ''}">
+        return `<article data-field="${field}">
           <div class="row">
-            ${marked ? `<span class="tick">${icon('check',20)}</span>` : icon(field)}
+            ${icon(field)}
             <h3 class="title">${name}</h3>
             ${celibat ? '' : `<span class="streak" aria-label="Bieżąca seria">${icon('flame',18)}${current}</span>`}
           </div>
           ${celibat ? `<div class="row"><div class="number">${current} <span>${current === 1 ? 'dzień' : 'dni'}</span></div>
-            <small>Rekord ${best} ${best === 1 ? 'dzień' : 'dni'}</small></div>` :
+            <small>Rekord ${best} ${best === 1 ? 'dzień' : 'dni'}</small></div>
+            <small class="limit">Limit ${celibatLabel('raz')}: ${row.celibat === 'raz' || limitUsedBefore(id) ? 'wykorzystany' : 'wolny'} w tym tygodniu</small>` :
             `<div class="row"><div class="number">${value} <span>/ ${goal}</span></div><small>${detail}</small></div>`}
           <div class="meter">${range(goal).map(i => `<i class="${i<value ? 'on' : ''}"></i>`).join('')}</div>
-          <div class="actions">${controls}
-            ${locked && (!celibat || row.celibat !== null) ? `<button class="same" data-same ${marked ? 'disabled' : ''}>${marked ? 'Potwierdzone' : 'Bez zmian'}</button>` : ''}
-          </div>
-          ${celibat && !locked && !edit ? `<button class="undo-answer" data-celibat="null" ${row.celibat === null ? 'disabled' : off}>Cofnij dzisiejszą odpowiedź</button>` : ''}
+          <div class="actions">${controls}</div>
+          ${celibat && !edit ? `<button class="undo-answer" data-celibat="null" ${row.celibat === null ? 'disabled' : off}>Cofnij dzisiejszą odpowiedź</button>` : ''}
           ${field === 'waga' ? '<small id="validation" role="status"></small>' : ''}
           ${field === 'pamietnik' && !count && dateOf(id).getDay() === 6 ? '<p class="note">Sobota - dzień na pamiętnik</p>' : ''}
         </article>`;
@@ -876,7 +1073,6 @@
             ${bar}<i class="night-goal" style="left:${sleepGoal}%"></i><i class="night-goal" style="left:${wakeGoal}%"></i>
           </div></div>`;
       }).join('');
-      const mean = values => values.length ? values.reduce((sum, n) => sum+n, 0)/values.length : null;
       const meanClock = values => {
         const average = mean(values);
         if (average === null) return '-';
@@ -919,12 +1115,17 @@
               `data-target="${field}" style="${style}"`);
           }
           const count = total(row,field);
+          if (field === 'celibat') {
+            const lapse = row.celibat !== null && !count;
+            const tone = lapse ? 'lapse' : !count ? '' : row.celibat === 'raz' ? 'allowed' : 'clean';
+            const result = celibatLabel(row.celibat) + (row.celibat === 'raz' && lapse ? ', ponad limit' : '');
+            return dateButton(id, lapse ? icon('celibat',18) : count ? icon('check',18) : '',
+              name + ', ' + result, `data-target="${field}"`, tone);
+          }
           const ratio = Math.min(1, count / (weekly ? 1 : goal));
-          const lapse = field === 'celibat' && row.celibat === false;
-          const value = lapse ? icon('celibat', 18) : field === 'waga' && count ? kg(row.waga) : count || '';
-          const result = field === 'celibat' ? celibatLabels[row.celibat] : value || 0;
+          const value = field === 'waga' && count ? kg(row.waga) : count || '';
           const style = ratio ? `background:color-mix(in srgb,var(--pink) ${25+75*ratio}%,white);color:var(--ink)` : '';
-          return dateButton(id, value, name + ', ' + result, `data-target="${field}" style="${style}"`, lapse ? 'lapse' : '');
+          return dateButton(id, value, name + ', ' + (value || 0), `data-target="${field}" style="${style}"`);
         }).join('');
         return `<div class="symbol" title="${name}">${icon(field,19)}</div>${cells}`;
       }).join('');
@@ -1035,6 +1236,13 @@
           <small id="hygiene-setting-status" role="status"></small>
         </section>
         <section class="panel stack">
+          <h2>Celibat - nazwy odpowiedzi</h2>
+          ${celibatLevels.map(level => `<input type="text" data-celibat-label="${level}" autocomplete="off"
+            spellcheck="false" autocorrect="off" aria-label="${celibatLabels[level]}" placeholder="${celibatLabels[level]}" ${off}>`).join('')}
+          <button data-reset-celibat ${off}>Przywróć domyślne</button>
+          <small>Nazwy zapisują się tylko w tym telefonie.</small>
+        </section>
+        <section class="panel stack">
           <h2>Pstryczek bezpieczeństwa</h2>
           <strong>${status}</strong>
           <label>Wpisz WYLACZAM, żeby odblokować przyciski.
@@ -1044,6 +1252,7 @@
           <button data-mode="forever" disabled>Wyłącz całkiem</button>
           <button data-mode="on" disabled>Włącz z powrotem</button>
         </section>
+        ${badgeSettings()}
         ${backupPanel(off)}
       </div>`;
     }
@@ -1145,7 +1354,9 @@
           for (const {goal} of Object.values(sleepFields)) {
             if (Object.hasOwn(data, goal) && !isClock(data[goal])) invalid();
           }
+          if (Object.hasOwn(data, 'podsumowanieTygodnia') && !isSummaryDate(data.podsumowanieTygodnia)) invalid();
           if (Object.hasOwn(data, 'higienaPunkty') && !isHygieneList(data.higienaPunkty)) invalid();
+          if (Object.hasOwn(data, 'celibatEtykiety') && !isCelibatLabels(data.celibatEtykiety)) invalid();
           continue;
         }
         const id = path.slice(5);
@@ -1156,7 +1367,9 @@
           .some(field => !Number.isSafeInteger(data[field]) || data[field] < 0)) invalid();
         if (Object.keys(supplements).some(field => typeof data[field] !== 'boolean')) invalid();
         if (data.waga !== null && !Number.isFinite(data.waga)) invalid();
-        if (Object.hasOwn(data, 'celibat') && data.celibat !== null && typeof data.celibat !== 'boolean') invalid();
+        const answer = normalizeCelibat(data.celibat);
+        if (data.celibat != null && answer === null) invalid();
+        data.celibat = answer;
         if (['checkins','drzemki'].some(field => !Array.isArray(data[field]) || !data[field].every(isTime))) invalid();
         if ('zmieniono' in data && !isTime(data.zmieniono)) invalid();
         for (const field of [...sleepKeys, 'drzemkaSnu']) {
@@ -1259,6 +1472,7 @@
         const row = day(today);
         const done = hygieneCount(row);
         const size = hygienePoints().length;
+        const [bedtimeRun] = streak(habits.find(([field]) => field === 'spanie'));
         const remaining = bedtime - now;
         const timing = remaining > 0 ? `Zostało ${Math.ceil(remaining/60000)} min do celu.` :
           remaining > -60000 ? 'Teraz jest godzina celu.' : `Spóźnienie: ${Math.floor(-remaining/60000)} min.`;
@@ -1267,6 +1481,7 @@
           <h1 id="bedtime-title">Czas spać</h1>
           <div class="bedtime-hour">${cfg.celSpania}</div>
           <p>${timing}</p>
+          ${bedtimeRun >= 2 ? `<strong>Seria pójścia spać: ${bedtimeRun} dni - nie przerwij</strong>` : ''}
           <h2>Higiena snu</h2>
           ${hygieneList(row, '')}
           <button class="primary finish" data-bedtime>Idę spać</button>
@@ -1275,15 +1490,15 @@
         </div>`;
       } else if (locked) {
         const left = remainingCount(needed);
-        html = `<div class="wrap" role="dialog" aria-modal="true" aria-labelledby="question">
+        html = `<div class="wrap quick" role="dialog" aria-modal="true" aria-labelledby="question">
           <div class="row">${brand}
             ${canSnooze ? '<button class="later" data-snooze>Za 15 min</button>' : '<strong>Bez drzemki</strong>'}
           </div>
-          <h1 id="question">Hej, jak tam<br>twoje nawyki?</h1>
-          ${summary()}${cards(today)}
+          <h1 id="question">Hej, jak tam twoje nawyki?</h1>
+          ${summary()}${riskBanner()}${cards(today)}
         </div>`;
         bottom = `<div class="wrap"><button data-done class="primary finish" ${left ? 'disabled' : ''}>
-          ${left ? `Zostało ${left} do potwierdzenia` : 'Gotowe'}</button></div>`;
+          ${left ? `Zostało ${left}` : 'Gotowe'}</button></div>`;
       } else if (edit) {
         html = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Edycja dnia">
           <div class="wrap stack"><div class="row"><h2>${label(edit)} ${edit.slice(0,4)}</h2>
@@ -1297,7 +1512,7 @@
           const status = disabled() ? 'Blokada wyłączona' : sleeping ?
             'Drzemka do ' + new Date(until).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}) :
             'Wszystko odhaczone - wracaj do pracy';
-          content = (ready() ? `<div class="success">${status}</div>${summary()}` : '') + cards(today);
+          content = (ready() ? `${riskBanner()}${weeklySummary()}<div class="success">${status}</div>${summary()}` : '') + cards(today);
         } else if (tab === 1) content = historyPage();
         else content = settings();
         html = `<div class="wrap"><div class="row">${brand}<small>${date}</small></div>
@@ -1341,12 +1556,20 @@
           }
         }
       }
+      // Wpisanie litery nie zastępuje formularza ani nie przesuwa kursora.
+      if (tab === 3 && !edit && !locked && !bedtimeLocked) {
+        for (const input of main.querySelectorAll('[data-celibat-label]')) {
+          const value = cfg.celibatEtykiety[input.dataset.celibatLabel] || '';
+          if (input.value !== value) input.value = value;
+        }
+      }
       if (bottom !== lastFooter) {
         footer.innerHTML = bottom;
         lastFooter = bottom;
       }
       view = nextView;
       writeSession('nawyki:widok', JSON.stringify({tab, session, confirmed: [...confirmed]}));
+      updateBadge();
     }
 
     function saveSleep(id, field, value) {
@@ -1442,6 +1665,13 @@
       const row = day(id);
       const data = button.dataset;
       let patch;
+      if ('clock' in data) {
+        const input = document.getElementById('wake-time');
+        input.hidden = !input.hidden;
+        button.setAttribute('aria-expanded', String(!input.hidden));
+        if (!input.hidden) input.focus();
+        return;
+      }
       if (Object.hasOwn(sleepFields, field) && 'sleepNow' in data && !edit) {
         saveSleep(id, field, new Date().toISOString());
         return;
@@ -1451,10 +1681,9 @@
       } else if (field === 'higiena' && 'hygienePoint' in data) {
         toggleHygiene(id, data.hygienePoint);
         return;
-      } else if (field === 'celibat' && Object.hasOwn(celibatLabels, data.celibat)) {
-        const value = JSON.parse(data.celibat);
-        if (value === true && id === today && row.celibat === false) return;
-        if (value === null && locked) return;
+      } else if (field === 'celibat') {
+        const value = data.celibat === 'null' ? null : data.celibat;
+        if (value === null ? locked : !celibatLevels.includes(value) || milderAnswer(row, value)) return;
         patch = {celibat: value};
       } else if ('delta' in data) {
         const value = row[field] + Number(data.delta);
@@ -1476,8 +1705,7 @@
         input.blur();
         patch = {waga: value};
       } else if ('remove' in data) patch = {waga:null};
-      else if (!('same' in data) || (field === 'celibat' && row.celibat === null) ||
-        (field === 'pobudka' && !row.pobudka)) return;
+      else if (!('same' in data) || (field === 'pobudka' && !row.pobudka)) return;
       if (locked) confirmed.add(field);
       if (patch) change(dayPath(id), patch);
       else render();
@@ -1527,6 +1755,9 @@
       } else if (ready()) {
         const field = button.closest('article')?.dataset.field;
         if (field) handleCard(button, field);
+        else if ('enableBadge' in data) enableBadge();
+        else if ('resetCelibat' in data) change(configPath, {celibatEtykiety: {}}, true);
+        else if ('dismissWeek' in data) change(configPath, {podsumowanieTygodnia: today}, true);
         else if ('hygieneRemove' in data && !locked && tab === 3 && !edit) {
           const points = cfg.higienaPunkty.filter((_, index) => index !== Number(data.hygieneRemove));
           change(configPath, {higienaPunkty: points}, true);
@@ -1551,6 +1782,11 @@
       confirmed = new Set(habits.map(h => h[0]).filter(k => state?.confirmed?.includes?.(k)));
       app.addEventListener('click', click);
       app.addEventListener('input', updatePhrase);
+      app.addEventListener('input', event => {
+        const level = event.target.dataset.celibatLabel;
+        if (!ready() || !celibatLevels.includes(level)) return;
+        change(configPath, {celibatEtykiety: {...cfg.celibatEtykiety, [level]: event.target.value}}, true);
+      });
       app.addEventListener('submit', submitHygieneSetting);
       restoreDialog.addEventListener('close', finishRestore);
       app.addEventListener('change', event => {
@@ -1585,7 +1821,7 @@
             flush(path);
           }
         }
-        resume();
+        resume(); // render() aktualizuje również odznakę po ukryciu aplikacji.
       });
       window.addEventListener('focus', resume);
       window.addEventListener('pageshow', resume);

@@ -2,7 +2,13 @@
 
 Nawyki to aplikacja webowa na iPhone'a. Ekran Dziś i blokada godzinowa grupują karty w cztery sekcje - Rano (sen), Weekly, Zdrowie i Higiena pracy. Blokada pomija ukończone cele i sprawy wieczorne. Gdy nic nie wymaga potwierdzenia, aplikacja sama zapisuje check-in.
 
+Szybki check-in mieści potwierdzenia w krótkich wierszach. Stuknij +1, żeby dodać wpis, albo ✓, żeby potwierdzić brak zmian. Pasek nad nawykami ostrzega o zagrożonych seriach od dwóch dni lub tygodni. Cele tygodniowe pojawiają się w ostrzeżeniach od piątku. W poniedziałek na ekranie Dziś zobaczysz podsumowanie poprzedniego tygodnia, dopóki nie stukniesz OK.
+
+Na iPhonie z iOS 16.4 lub nowszym otwórz aplikację z ekranu początkowego i wybierz Ustawienia > Licznik na ikonie > Włącz licznik. Zgoda na powiadomienia służy wyłącznie do wyświetlania liczby pozostałych kart. Po zapisaniu pójścia spać licznik pokazuje plan na jutro rano.
+
 Przerwy w pracy liczą się od poniedziałku do czwartku (8 dziennie). Wagę wystarczy zapisać raz w tygodniu.
+
+Celibat - cztery poziomy odpowiedzi, nazwy do ustawienia w telefonie.
 
 Pobudka i Pójście spać zapisują godziny i liczą serie dni na czas. Godziny możesz też zapisać za pomocą parametrów URL `?pobudka=` i `?spanie=` (np. `?pobudka=teraz`). Na ekranie „Czas spać” higienę snu potwierdzasz jednym odhaczeniem lub według własnej listy z Ustawień.
 
