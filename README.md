@@ -24,7 +24,7 @@ Przerwy w pracy liczą się od poniedziałku do czwartku (8 dziennie). Przerwa t
 
 Celibat - cztery poziomy odpowiedzi.
 
-Pobudka i Pójście spać zapisują godziny i liczą serie dni na czas. Godziny możesz też zapisać za pomocą parametrów URL `?pobudka=` i `?spanie=` (np. `?pobudka=teraz`). Na ekranie „Czas spać” higienę snu potwierdzasz jednym odhaczeniem.
+Pobudka i Pójście spać zapisują godziny i liczą serie dni na czas. Godziny możesz też zapisać za pomocą parametrów URL `?pobudka=` i `?spanie=` (np. `?pobudka=teraz`).
 
 1. Otwórz [Nawyki](https://dominikwlodarczyk2002-ship-it.github.io/nawyki-web/) w Safari na iPhonie.
 2. Stuknij „Udostępnij” i wybierz „Dodaj do ekranu początkowego”.
