@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Nawyki</title>
-  <meta name="description" content="Jedenaście nawyków, godzinowe potwierdzenia, drzemka i historia wyników.">
+  <meta name="description" content="Jedenaście nawyków, jedno pytanie dziennie, drzemka i historia wyników.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -176,6 +176,8 @@
     .quick .actions button { flex: none; padding-inline: 8px }
     .quick #weight { width: 65px; flex: none }
     .quick #validation:empty { display: none }
+    .quick p.hint { margin: 0 0 6px; color: #b5cdd6; font-size: 13px }
+    .quick article .hint { flex-basis: 100%; color: inherit; font-size: 12px }
     .quick article.checked { background: #cfdee4; color: #48616d }
     .quick .checked .primary { background: var(--soft); color: inherit }
     .risk { border-radius: 12px; color: #663b08; background: #ffedc9; margin-bottom: 8px; padding: 7px 10px; font-size: 13px }
@@ -353,6 +355,7 @@
       ]}
     ];
     const habits = sections.flatMap(section => section.items);
+    const breakNote = 'Co najmniej 5 min stania przy biurku, spacer poza biurkiem albo Rozrusznik Poranny';
     const sleepFields = {
       pobudka: {nowLabel: 'Wstałem teraz', goal: 'celPobudki'},
       spanie: {nowLabel: 'Idę spać teraz', goal: 'celSpania'}
@@ -657,9 +660,6 @@
         return (weekly ? weeklyTotal(id, field) : total(row, field)) < goal;
       });
     }
-    function remainingCount(required) {
-      return required.filter(([field]) => !confirmed.has(field)).length;
-    }
     function streak([field, , goal, weekly]) {
       function previous(period) {
         let id = shift(period, weekly ? -7 : -1);
@@ -833,7 +833,9 @@
       // Drzemka z końca godziny też musi wrócić bez możliwości przedłużenia.
       const overdue = snooze > last && +now >= until && until >= hour;
       const active = now.getHours() >= cfg.od && now.getHours() <= cfg.do;
-      const required = !last || (active && last < hour) || overdue;
+      // Pytanie pojawia się raz dziennie. Kolejne otwarcia same zapisują check-in.
+      const required = !last;
+      const autoCheckin = ready() && !disabled() && !required && active && last < hour && !document.hidden;
       locked = ready() && !disabled() && required && +now >= until;
       const row = day(today);
       const bedtime = +atClock(today, cfg.celSpania);
@@ -870,7 +872,7 @@
       const deadlines = [hour+3600000, until, Date.parse(cfg.wylaczoneDo), evening, sleepUntil]
         .filter(t => t > +now);
       wakeTimer = setTimeout(render, Math.min(...deadlines) - now + 30);
-      return {needed, canSnooze: snooze < hour && !overdue, sleeping: until > +now && snooze > last, until, bedtime};
+      return {needed, autoCheckin, canSnooze: snooze < hour && !overdue, sleeping: until > +now && snooze > last, until, bedtime};
     }
     function summary() {
       const times = checks(today);
@@ -945,7 +947,6 @@
     function quickRow(id, row, [field, name, goal, weekly]) {
       const marked = confirmed.has(field);
       const value = weekly ? weeklyTotal(id, field) : total(row, field);
-      const same = `<button data-same aria-label="Bez zmian">${icon('check',19)}</button>`;
       let state = `${weekly ? 'w tyg. ' : ''}${value}/${goal}`;
       let controls, extra = '';
       if (field === 'pobudka') {
@@ -957,17 +958,18 @@
       } else if (field === 'suplementy') {
         controls = Object.entries(supplements).map(([k, title]) =>
           `<button data-toggle="${k}" aria-label="${title}" aria-pressed="${!!row[k]}">${title[0]}</button>`
-        ).join('') + same;
+        ).join('');
       } else if (field === 'waga') {
         controls = `<input id="weight" inputmode="decimal" autocomplete="off" aria-label="Waga w kilogramach"
-          placeholder="${row.waga === null ? 'kg' : kg(row.waga)}"><button data-save>Zapisz</button>${same}`;
+          placeholder="${row.waga === null ? 'kg' : kg(row.waga)}"><button data-save>Zapisz</button>`;
         extra = '<small id="validation" role="status"></small>';
       } else if (field === 'celibat') {
         state = '';
         controls = celibatControls(row, '');
       } else {
         controls = `<button class="primary" data-delta="1" aria-label="${name}, dodaj"
-          ${field === 'posilki' && value >= goal ? 'disabled' : ''}>+1</button>${same}`;
+          ${field === 'posilki' && value >= goal ? 'disabled' : ''}>+1</button>`;
+        if (field === 'wstawanie') extra = `<small class="hint">${breakNote}</small>`;
       }
       return `<article data-field="${field}" class="${marked ? 'checked' : ''}">
         ${marked ? `<span aria-label="Potwierdzone" role="img">${icon('check',19)}</span>` : icon(field,19)}
@@ -998,7 +1000,6 @@
         const count = total(row, field);
         const value = weekly ? weeklyTotal(id, field) : count;
         const detail = field === 'woda' ? `${count*250} ml` :
-          field === 'wstawanie' ? 'stanie przy biurku lub przerwa' :
           field === 'waga' && count ? kg(row.waga)+' kg' : weekly ? 'w tygodniu' : 'dziennie';
         let controls = '';
         if (field === 'suplementy') {
@@ -1034,6 +1035,7 @@
           <div class="actions">${controls}</div>
           ${celibat && !edit ? `<button class="undo-answer" data-celibat="null" ${row.celibat === null ? 'disabled' : off}>Cofnij dzisiejszą odpowiedź</button>` : ''}
           ${field === 'waga' ? '<small id="validation" role="status"></small>' : ''}
+          ${field === 'wstawanie' ? `<p class="note">${breakNote}</p>` : ''}
           ${field === 'pamietnik' && !count && dateOf(id).getDay() === 6 ? '<p class="note">Sobota - dzień na pamiętnik</p>' : ''}
         </article>`;
       }
@@ -1209,9 +1211,9 @@
         disabled() ? 'Wyłączona do ' + new Date(cfg.wylaczoneDo).toLocaleString('pl-PL') : 'Blokada włączona';
       return `<div class="stack">
         <section class="panel stack">
-          <h2>Godziny blokady</h2>
+          <h2>Check-iny</h2>
           <div class="row">${picker('od','Od')}${picker('do','Do')}</div>
-          <small>Ostatnie pytanie o ${cfg.do}:00. Dzień zaczyna się o 4:00. Pierwsze otwarcie dnia wymaga odpowiedzi również poza oknem.</small>
+          <small>Pytanie o nawyki pojawia się raz dziennie, przy pierwszym otwarciu po 4:00. Kolejne otwarcia same zapisują check-in. Godziny Od-Do wyznaczają, co liczy się jako pominięta godzina.</small>
         </section>
         <section class="panel stack">
           <h2>Pobudka i pójście spać</h2>
@@ -1452,8 +1454,8 @@
     let lastHTML = '', lastFooter = '', restoring = false;
     function render() {
       if (restoring) return;
-      const {needed, canSnooze, sleeping, until, bedtime} = evaluate();
-      if (locked && !needed.length && !queues.get(dayPath(today))?.failed) {
+      const {needed, autoCheckin, canSnooze, sleeping, until, bedtime} = evaluate();
+      if ((autoCheckin || (locked && !needed.length)) && !queues.get(dayPath(today))?.failed) {
         recordHour('checkins', now);
         return;
       }
@@ -1489,16 +1491,16 @@
           ${row.drzemkaSnu ? '' : '<button class="later" data-bedtime-snooze>Jeszcze 15 min</button>'}
         </div>`;
       } else if (locked) {
-        const left = remainingCount(needed);
         html = `<div class="wrap quick" role="dialog" aria-modal="true" aria-labelledby="question">
           <div class="row">${brand}
             ${canSnooze ? '<button class="later" data-snooze>Za 15 min</button>' : '<strong>Bez drzemki</strong>'}
           </div>
           <h1 id="question">Hej, jak tam twoje nawyki?</h1>
+          <p class="hint">Zaznacz tylko to, co się zmieniło. Resztę możesz pominąć.</p>
           ${summary()}${riskBanner()}${cards(today)}
         </div>`;
-        bottom = `<div class="wrap"><button data-done class="primary finish" ${left ? 'disabled' : ''}>
-          ${left ? `Zostało ${left}` : 'Gotowe'}</button></div>`;
+        bottom = `<div class="wrap"><button data-done class="primary finish">
+          ${confirmed.size ? 'Gotowe' : 'Pomiń - nic nowego'}</button></div>`;
       } else if (edit) {
         html = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Edycja dnia">
           <div class="wrap stack"><div class="row"><h2>${label(edit)} ${edit.slice(0,4)}</h2>
@@ -1511,6 +1513,7 @@
         if (tab === 0) {
           const status = disabled() ? 'Blokada wyłączona' : sleeping ?
             'Drzemka do ' + new Date(until).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}) :
+            requiredHabits(today).length ? 'Check-in zapisany. Zaznacz tylko to, co się zmieniło.' :
             'Wszystko odhaczone - wracaj do pracy';
           content = (ready() ? `${riskBanner()}${weeklySummary()}<div class="success">${status}</div>${summary()}` : '') + cards(today);
         } else if (tab === 1) content = historyPage();
@@ -1705,7 +1708,7 @@
         input.blur();
         patch = {waga: value};
       } else if ('remove' in data) patch = {waga:null};
-      else if (!('same' in data) || (field === 'pobudka' && !row.pobudka)) return;
+      else return;
       if (locked) confirmed.add(field);
       if (patch) change(dayPath(id), patch);
       else render();
@@ -1763,7 +1766,6 @@
           change(configPath, {higienaPunkty: points}, true);
         }
         else if (locked && ('done' in data || 'snooze' in data)) {
-          if ('done' in data && remainingCount(requiredHabits(today))) return;
           recordHour('done' in data ? 'checkins' : 'drzemki');
         } else if (data.mode && document.getElementById('phrase')?.value === 'WYLACZAM') {
           document.getElementById('phrase').value = '';

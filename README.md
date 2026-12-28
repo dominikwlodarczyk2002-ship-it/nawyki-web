@@ -1,12 +1,12 @@
 # Nawyki
 
-Nawyki to aplikacja webowa na iPhone'a. Ekran Dziś i blokada godzinowa grupują karty w cztery sekcje - Rano (sen), Weekly, Zdrowie i Higiena pracy. Blokada pomija ukończone cele i sprawy wieczorne. Gdy nic nie wymaga potwierdzenia, aplikacja sama zapisuje check-in.
+Nawyki to aplikacja webowa na iPhone'a. Ekran Dziś i pytanie o nawyki grupują karty w cztery sekcje - Rano (sen), Weekly, Zdrowie i Higiena pracy. Pytanie pojawia się raz dziennie, przy pierwszym otwarciu po 4:00, i pomija ukończone cele oraz sprawy wieczorne. Każde kolejne otwarcie prowadzi prosto do ekranu Dziś, a aplikacja sama zapisuje check-in.
 
-Szybki check-in mieści potwierdzenia w krótkich wierszach. Stuknij +1, żeby dodać wpis, albo ✓, żeby potwierdzić brak zmian. Pasek nad nawykami ostrzega o zagrożonych seriach od dwóch dni lub tygodni. Cele tygodniowe pojawiają się w ostrzeżeniach od piątku. W poniedziałek na ekranie Dziś zobaczysz podsumowanie poprzedniego tygodnia, dopóki nie stukniesz OK.
+Szybki check-in mieści się w krótkich wierszach. Zaznaczasz tylko to, co się zmieniło, a resztę pomijasz jednym przyciskiem na dole. Pasek nad nawykami ostrzega o zagrożonych seriach od dwóch dni lub tygodni. Cele tygodniowe pojawiają się w ostrzeżeniach od piątku. W poniedziałek na ekranie Dziś zobaczysz podsumowanie poprzedniego tygodnia, dopóki nie stukniesz OK.
 
 Na iPhonie z iOS 16.4 lub nowszym otwórz aplikację z ekranu początkowego i wybierz Ustawienia > Licznik na ikonie > Włącz licznik. Zgoda na powiadomienia służy wyłącznie do wyświetlania liczby pozostałych kart. Po zapisaniu pójścia spać licznik pokazuje plan na jutro rano.
 
-Przerwy w pracy liczą się od poniedziałku do czwartku (8 dziennie). Wagę wystarczy zapisać raz w tygodniu.
+Przerwy w pracy liczą się od poniedziałku do czwartku (8 dziennie). Przerwa to co najmniej 5 min stania przy biurku, spacer poza biurkiem albo Rozrusznik Poranny. Wagę wystarczy zapisać raz w tygodniu.
 
 Celibat - cztery poziomy odpowiedzi, nazwy do ustawienia w telefonie.
 
