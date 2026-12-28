@@ -282,6 +282,55 @@
     .editing .wrap { width: 100% }
     .editing footer:empty { display: none }
     .sheet .wrap > .row { position: sticky; top: 0; background: var(--bg); padding-block: 6px; z-index: 1 }
+    .goals { margin-bottom: 18px }
+    .goal-list { gap: 6px }
+    .goal { justify-content: flex-start; gap: 10px; width: 100%; text-align: left }
+    .goal .title, .goal-answer h3, .week-goal h3, .goal-result span, .plan h3 { min-width: 0; overflow-wrap: anywhere }
+    .goal .title small { display: block; margin-top: 2px; font-weight: 500 }
+    .goal-time { max-width: 40%; text-align: right; overflow-wrap: anywhere }
+    .goal[aria-pressed=true] { color: var(--ink); background: var(--pink) }
+    .goal[aria-pressed=true] small { color: inherit }
+    .week-goal + .week-goal { border-top: 1px solid var(--line); padding-top: 12px }
+    .week-goal .actions { margin-top: 8px }
+    .week-goal .actions small { flex: 1; text-align: center }
+    .week-goal .meter { margin-block: 6px }
+    .goal-week { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px; text-align: center }
+    .goal-week strong { display: block; margin-top: 4px; font-size: 16px }
+    .goal-result { padding-block: 4px }
+    .goal-answer { text-align: left }
+    .goal-answer h3, .goal-result span { flex: 1 }
+    .goal-answer .row small, .goal-result strong { flex: none; max-width: 45%; text-align: right; overflow-wrap: anywhere }
+    .goal-answer .actions button { flex: 1 0 auto }
+    .plan { gap: 16px; padding-bottom: calc(24px + var(--keyboard, 0px)) }
+    .plan h1 { font-size: clamp(30px, 8.6vw, 40px); margin: 0 }
+    .plan h2 { font-size: 18px }
+    .plan .hint { color: #b5cdd6; font-size: 14px }
+    .plan .risk { margin: 0; overflow-wrap: anywhere }
+    .plan .risk ul { margin: 4px 0 0; padding-left: 18px }
+    .plan textarea {
+      display: block;
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--soft);
+      color: inherit;
+      font: 16px/1.4 Inter, system-ui, sans-serif;
+      resize: none;
+    }
+    .plan #plan-text { min-height: 132px; color: white; background: #103442; border-color: #72919d }
+    .plan #plan-text::placeholder { color: #b5cdd6; opacity: 1 }
+    .plan input::placeholder, [data-bridge] input::placeholder { color: var(--muted); opacity: 1 }
+    .plan label { font-size: 13px; color: var(--muted) }
+    .plan :is(input, select, label textarea) { margin-top: 4px; color: var(--fg) }
+    .plan select {
+      appearance: none;
+      padding-right: 32px;
+      text-overflow: ellipsis;
+      background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2306222e' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;
+    }
+    .plan-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); align-items: end; gap: 8px }
+    .plan .unchosen { outline: 2px dashed #72919d; outline-offset: -2px }
     @media (max-width: 384px) {
       .wrap { padding-inline: 10px }
       article, .panel { padding: 13px }
@@ -418,7 +467,7 @@
     const defaults = {
       od: 8, do: 22, wylaczoneDo: null, wylaczoneCalkiem: false, celPobudki: '06:30', celSpania: '23:00',
       migracjaPobudki: 0, celibatEtykiety: {},
-      migracjaHigieny: 0, higienaPunkty: [], podsumowanieTygodnia: null
+      migracjaHigieny: 0, higienaPunkty: [], podsumowanieTygodnia: null, pytanieOCele: true
     };
     const oldHygienePoints = [
       'Bez ekranu 30 min przed snem',
@@ -478,28 +527,102 @@
       const rounded = Math.round(minutes);
       return `${Math.floor(rounded/60)} h ${rounded%60} min`;
     }
+    // Cele dnia i tygodnia. Uszkodzony wpis czytamy tolerancyjnie, kopię sprawdzamy ściśle.
+    const goalLimit = 3, goalTextLimit = 120, goalTimeLimit = 40, weeklyReserve = 2;
+    const goalStates = {zrobione: 'Zrobione', czesciowo: 'Częściowo', nie: 'Nie'};
+    const goalDecisions = {przenies: 'Przenieś na jutro', odpusc: 'Odpuść'};
+    const weekGoalStates = ['zrobione', 'odpuszczone'];
+    const goalDayPath = id => 'cele-dnia/' + id;
+    const goalWeekPath = id => 'cele-tygodnia/' + id;
+    const isGoalPath = path => path.startsWith('cele-');
+    const isGoalId = value => typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
+    const newGoalId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    const cleanText = value => value.replace(/\s+/g, ' ').trim();
+    const textLength = value => [...value].length;
+    const cutText = (value, limit) => [...cleanText(value)].slice(0, limit).join('').trim();
+    const isGoalText = (value, limit) => typeof value === 'string' && cleanText(value) !== '' && textLength(value) <= limit;
+    const isRepeat = value => Number.isInteger(value) && value >= 1 && value <= 7;
+    function goalDocument(path) {
+      const match = /^cele-(dnia|tygodnia)\/(\d{4}-\d\d-\d\d)$/.exec(path);
+      if (!match) return null;
+      const [, kind, id] = match;
+      if (id < '2020-01-01' || key(dateOf(id)) !== id || (kind === 'tygodnia' && monday(id) !== id)) return null;
+      return kind === 'dnia' ? {dzien: id, cele: [], pominiete: false} : {tydzien: id, cele: [], pominiete: false};
+    }
+    function normalizeGoals(path, value) {
+      const result = goalDocument(path);
+      if (!result) return null;
+      const data = isObject(value) ? value : {};
+      const seen = new Set();
+      for (const [index, goal] of (Array.isArray(data.cele) ? data.cele : []).entries()) {
+        if (result.cele.length === goalLimit) break;
+        if (!isObject(goal) || typeof goal.tekst !== 'string' || !cleanText(goal.tekst)) continue;
+        const id = isGoalId(goal.id) && !seen.has(goal.id) ? goal.id : 'naprawiony-' + index;
+        seen.add(id);
+        const tekst = cutText(goal.tekst, goalTextLimit);
+        if (result.dzien) {
+          const stan = Object.hasOwn(goalStates, goal.stan) ? goal.stan : null;
+          result.cele.push({
+            id, tekst, stan,
+            pora: isGoalText(goal.pora, Infinity) ? cutText(goal.pora, goalTimeLimit) : null,
+            tydzien: isGoalId(goal.tydzien) ? goal.tydzien : null,
+            decyzja: Object.hasOwn(goalDecisions, goal.decyzja) ? goal.decyzja : null
+          });
+        } else {
+          result.cele.push({
+            id, tekst,
+            razy: isRepeat(goal.razy) ? goal.razy : 1,
+            reczne: Number.isSafeInteger(goal.reczne) ? goal.reczne : 0,
+            stan: weekGoalStates.includes(goal.stan) ? goal.stan : null
+          });
+        }
+      }
+      result.pominiete = data.pominiete === true;
+      if (isTimestamp(data.zmieniono)) result.zmieniono = data.zmieniono;
+      return result;
+    }
+    function isGoalBackup(path, data) {
+      const base = goalDocument(path);
+      if (!base) return false;
+      const daily = Object.hasOwn(base, 'dzien');
+      const sameKeys = (value, keys) => Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k));
+      const {zmieniono, ...rest} = data;
+      if (Object.hasOwn(data, 'zmieniono') && !isTimestamp(zmieniono)) return false;
+      if (!sameKeys(rest, Object.keys(base)) || (daily ? data.dzien !== base.dzien : data.tydzien !== base.tydzien) ||
+          typeof data.pominiete !== 'boolean' || !Array.isArray(data.cele) || data.cele.length > goalLimit) return false;
+      return data.cele.every(goal => isObject(goal) && isGoalId(goal.id) && isGoalText(goal.tekst, goalTextLimit) &&
+        (daily ? sameKeys(goal, ['id','tekst','pora','tydzien','stan','decyzja']) &&
+          (goal.pora === null || isGoalText(goal.pora, goalTimeLimit)) &&
+          (goal.tydzien === null || isGoalId(goal.tydzien)) &&
+          (goal.stan === null || Object.hasOwn(goalStates, goal.stan)) &&
+          (goal.decyzja === null || Object.hasOwn(goalDecisions, goal.decyzja)) :
+        sameKeys(goal, ['id','tekst','razy','reczne','stan']) && isRepeat(goal.razy) &&
+          Number.isSafeInteger(goal.reczne) && (goal.stan === null || weekGoalStates.includes(goal.stan)))) &&
+        new Set(data.cele.map(goal => goal.id)).size === data.cele.length;
+    }
+
     const db = createLocalDatabase();
     const storageMessage = 'Pamięć lokalna jest niedostępna. Sprawdź wolne miejsce i ustawienia prywatności Safari.';
     let lastBackup = null, backupStatus = '', pendingRestore;
-    let error = '', daysReady = false, configReady = false;
+    let error = '', daysReady = false, configReady = false, goalsReady = 0;
     let now = new Date(), today = logical(now), cfg = defaults;
     let tab = 0, offset = 0, edit = '', session = '', confirmed = new Set();
     const visibleFields = new Set();
     let locked = false, bedtimeLocked = false, view = '', observer, wakeTimer, historyScroll = 0;
     let shortcutStatus = '';
     const remote = new Map(), queues = new Map();
-    const ready = () => daysReady && configReady && !error;
+    const ready = () => daysReady && configReady && goalsReady === 2 && !error;
     const dayPath = id => 'days/' + id;
     const clone = obj => JSON.parse(JSON.stringify(obj));
     function latest(path) {
-      return remote.get(path) || (path === configPath ? defaults : empty(path.slice(5)));
+      return remote.get(path) || (path === configPath ? defaults : goalDocument(path) || empty(path.slice(5)));
     }
     function local(path) {
       const q = queues.get(path);
       const base = latest(path);
       if (q?.failed && path === configPath) return base;
       const data = {...base, ...q?.sending, ...q?.pending};
-      if (q?.failed) {
+      if (q?.failed && !isGoalPath(path)) {
         data.checkins = base.checkins;
         data.drzemki = base.drzemki;
         for (const field of [...sleepKeys, 'drzemkaSnu', 'higiena']) data[field] = base[field];
@@ -536,7 +659,7 @@
       const base = latest(path);
       const data = {...base, ...patch};
       if (path !== configPath) {
-        for (const field of ['drzemki','checkins']) {
+        for (const field of isGoalPath(path) ? [] : ['drzemki','checkins']) {
           if (patch[field]) data[field] = [...new Set([...base[field], ...patch[field]])].sort();
         }
         data.zmieniono = new Date().toISOString();
@@ -600,11 +723,25 @@
           if (!isHygiene(row.higiena)) row.higiena = null;
           rows.set(dayPath(data.dzien), row);
         }
-        for (const path of remote.keys()) if (path !== configPath && !rows.has(path)) remote.delete(path);
+        for (const path of remote.keys()) if (path.startsWith('days/') && !rows.has(path)) remote.delete(path);
         for (const [path, row] of rows) remote.set(path, row);
         daysReady = true;
         render();
       }, storageUnavailable);
+      for (const name of ['cele-dnia', 'cele-tygodnia']) {
+        let loaded = false;
+        db.collection(name).onSnapshot(snapshot => {
+          for (const path of remote.keys()) if (path.startsWith(name + '/')) remote.delete(path);
+          for (const doc of snapshot.docs) {
+            const path = name + '/' + doc.id;
+            const goals = normalizeGoals(path, doc.data());
+            if (goals) remote.set(path, goals);
+          }
+          if (!loaded) goalsReady++;
+          loaded = true;
+          render();
+        }, storageUnavailable);
+      }
       db.doc(configPath).onSnapshot(snapshot => {
         const data = snapshot.exists ? clone(snapshot.data()) : {};
         const config = {...defaults, ...data};
@@ -618,6 +755,7 @@
         if (!isHygieneList(config.higienaPunkty)) config.higienaPunkty = defaults.higienaPunkty;
         if (!isCelibatLabels(config.celibatEtykiety)) config.celibatEtykiety = {};
         if (!isSummaryDate(config.podsumowanieTygodnia)) config.podsumowanieTygodnia = null;
+        if (typeof config.pytanieOCele !== 'boolean') config.pytanieOCele = true;
         remote.set(configPath, config);
         configReady = true;
         render();
@@ -692,6 +830,229 @@
         (n === 1 ? 'dzień' : 'dni');
       return `${n} ${unit}`;
     }
+
+    const dayGoals = id => local(goalDayPath(id));
+    const weekGoals = id => local(goalWeekPath(monday(id)));
+    const isSettled = id => {
+      const {cele} = dayGoals(id);
+      return cele.length > 0 && cele.every(goal => goal.stan !== null);
+    };
+    const goalsDone = id => dayGoals(id).cele.filter(goal => goal.stan === 'zrobione').length;
+    // Zapis celu od razu trafia do pamięci. Wynik mówi, czy się udał.
+    function commit(path, patch) {
+      change(path, patch, true);
+      flush(path);
+      return ready() && !queues.get(path)?.failed;
+    }
+    function weekProgress(id, goal) {
+      const linked = week(id).flatMap(d => dayGoals(d).cele).filter(item => item.tydzien === goal.id);
+      const steps = linked.filter(item => item.stan === 'zrobione').length;
+      const counted = Math.max(0, steps + goal.reczne);
+      const done = goal.stan === 'zrobione' || (goal.razy > 1 && counted >= goal.razy);
+      return {linked: linked.length, steps, done, value: goal.stan === 'zrobione' ? Math.max(counted, goal.razy) : counted};
+    }
+    // Zapas chroni serię, ale jej nie wydłuża. Trwający dzień nigdy jej nie przerywa.
+    function goalStreak() {
+      const first = [...new Set([...remote.keys(), ...queues.keys()])].filter(path => path.startsWith('cele-dnia/'))
+        .map(path => path.slice(10)).filter(id => id <= today && dayGoals(id).cele.length).sort()[0];
+      let current = 0, best = 0, used = 0;
+      for (let id = first; id && id <= today; id = shift(id, 1)) {
+        if (monday(id) === id) used = 0;
+        if (isSettled(id)) best = Math.max(best, ++current);
+        else if (id < today && ++used > weeklyReserve) current = 0;
+      }
+      return {started: Boolean(first), current, best, left: Math.max(0, weeklyReserve - used)};
+    }
+
+    // Podział tekstu bez AI. Czysta funkcja: czego nie rozpozna, zostawia w treści celu.
+    function splitLocally(source) {
+      const L = '(^|[^\\p{L}\\d])', R = '(?![\\p{L}\\d])';
+      const re = (pattern, flags = 'iu') => new RegExp(`${L}(?:${pattern})${R}`, flags);
+      const dot = '\u2024';
+      const trim = text => text.replace(/\s+/g, ' ').replace(/^[\s,:.\-]+|[\s,:.\-]+$/g, '');
+      const weekWords = '(?:raz )?(?:na (?:ten|bieżący) tydzień|w (?:ciągu )?(?:tym |tego )?tygodni[ua]|tygodniowo|do ko[ńn]ca (?:tego )?tygodnia)';
+      const dayWords = '(?:na )?(?:dzi[śs]|dzisiaj)';
+      const marker = re(`(${weekWords})|(${dayWords})`, 'giu');
+      const lead = /^(?:oraz|a potem|a|i|potem)\s+(?=\S)/iu;
+      const intro = new RegExp(`^(?:ja )?(?:bardzo )?(?:chcę|chciał[ab]?bym|chciałabym|muszę|planuję|zamierzam|mam zamiar|mam do zrobienia)(?: (?:też|także|jeszcze|sobie))*${R}`, 'iu');
+      const joined = /^(?:że|żeby|aby|by|bo|gdy|jeśli|jeżeli|ponieważ|który|która|które|którego|której|którą|których)(?![\p{L}\d])/iu;
+      const dayParts = 'rano|wieczorem|po pracy|przed pracą|po południu';
+      const units = '(?:min|kg|km|m|zł|raz|razy|dni|dzień|proc|(?:minut|godzin|sekund|kilo|metr|złot|procent|stron|punkt|osób|osob)\\p{L}*)';
+      const hours = ['pierwszej','drugiej','trzeciej','czwartej','piątej','szóstej','siódmej','ósmej','dziewiątej','dziesiątej',
+        'jedenastej','dwunastej','trzynastej','czternastej','piętnastej','szesnastej','siedemnastej','osiemnastej','dziewiętnastej',
+        'dwudziestej','dwudziestej pierwszej','dwudziestej drugiej','dwudziestej trzeciej'];
+      const minutes = {'piętnaście': 15, 'trzydzieści': 30, 'czterdzieści pięć': 45};
+      const digits = re(`o (?:godzinie |godz[.${dot}] ?)?([01]?\\d|2[0-3])(?:[:.]([0-5]\\d))?(?![:.%]?\\d|%| ?${units}${R})`);
+      const words = re(`o (?:godzinie )?(${[...hours].reverse().join('|')})(?: (${Object.keys(minutes).join('|')}))?`);
+      const numbers = {jeden: 1, dwa: 2, trzy: 3, cztery: 4, 'pięć': 5, 'sześć': 6, siedem: 7, dwukrotnie: 2, trzykrotnie: 3};
+      const repeat = re(`(?:([1-7]|dwa|trzy|cztery|pięć|sześć|siedem) razy|(dwukrotnie|trzykrotnie))(?! (?:dziennie|na dzień))`);
+      // Usuwa dopasowanie, zostawiając znak przed nim.
+      const cut = (text, match) => trim(text.slice(0, match.index) + match[1] + ' ' + text.slice(match.index + match[0].length));
+
+      function takeTime(text) {
+        let rest = text, clock = '', part = '';
+        const digit = digits.exec(rest);
+        const word = digit ? null : words.exec(rest);
+        if (digit) {
+          clock = `${Number(digit[2])}:${digit[3] || '00'}`;
+          rest = cut(rest, digit);
+        } else if (word) {
+          const hour = hours.indexOf(word[2].toLowerCase()) + 1;
+          const edge = !trim(rest.slice(0, word.index)) || !trim(rest.slice(word.index + word[0].length));
+          // „O pierwszej wersji” to nie godzina. Wczesne godziny słowne zostają dosłownie, bo mogą znaczyć popołudnie.
+          if (hour > 6 || edge) {
+            clock = hour > 6 ? `${hour}:${pad(minutes[word[3]?.toLowerCase()] || 0)}` : trim(word[0]).toLowerCase();
+            rest = cut(rest, word);
+          }
+        }
+        const time = re(dayParts).exec(rest);
+        if (time) {
+          part = trim(time[0]).toLowerCase();
+          rest = cut(rest, time);
+        }
+        return {rest, pora: [clock, part].filter(Boolean).join(' ') || null};
+      }
+
+      const result = {dzien: [], tydzien: []};
+      let weekly = false;
+      const text = source.replace(/(^|[\s,(])(np|godz|ok|tzn|itd|itp|min|dr|ul|nr)\./giu, `$1$2${dot}`);
+      for (const sentence of text.split(/[;!?\n]+|\.(?=[\s.]|\p{Lu}|$)/u)) {
+        let parts = [];
+        for (const raw of sentence.split(/,(?!\d)|\s+oraz\s+|\s+a\s+potem\s+|\s+a\s+/iu)) {
+          const part = trim(raw).replace(lead, '');
+          if (!part) continue;
+          if (parts.length && joined.test(part)) parts[parts.length-1] += ', ' + part;
+          else parts.push(part);
+        }
+        // Dwa znaczniki w jednym fragmencie dzielą go tam, gdzie zaczyna się nowy zakres.
+        parts = parts.flatMap(part => {
+          const found = [...part.matchAll(marker)];
+          if (found.length < 2 || Boolean(found[0][2]) === Boolean(found[1][2])) return [part];
+          const at = trim(part.slice(0, found[0].index)) && !intro.test(part) ?
+            found[0].index + found[0][0].length : found[1].index;
+          return [part.slice(0, at), part.slice(at)];
+        });
+        const pieces = [];
+        for (const part of parts) {
+          for (const match of part.matchAll(marker)) weekly = Boolean(match[2]);
+          let rest = trim(part.replace(marker, '$1 ')).replace(lead, '');
+          while (intro.test(rest)) rest = trim(rest.replace(intro, '')).replace(lead, '');
+          if (rest) pieces.push({rest, weekly});
+        }
+        for (let i = 0; i < pieces.length; i++) {
+          const piece = pieces[i];
+          // Sama pora („Rano, gitara”) należy do sąsiedniego fragmentu.
+          if (!piece.weekly && !takeTime(piece.rest).rest && pieces.length > 1) {
+            const near = pieces[i+1] || pieces[i-1];
+            if (!near.weekly && !takeTime(near.rest).pora) {
+              near.rest = pieces[i+1] ? piece.rest + ' ' + near.rest : near.rest + ' ' + piece.rest;
+              pieces.splice(i--, 1);
+            }
+          }
+        }
+        for (const piece of pieces) {
+          let tekst = piece.rest, pora = null, razy = 1;
+          if (piece.weekly) {
+            const match = repeat.exec(tekst);
+            if (match && cut(tekst, match)) {
+              const count = (match[2] || match[3]).toLowerCase();
+              razy = numbers[count] || Number(count);
+              tekst = cut(tekst, match);
+            }
+          } else {
+            const time = takeTime(tekst);
+            if (time.rest) ({rest: tekst, pora} = time);
+          }
+          tekst = tekst.replaceAll(dot, '.');
+          tekst = tekst[0].toUpperCase() + tekst.slice(1);
+          if (piece.weekly) result.tydzien.push({tekst, razy});
+          else result.dzien.push({tekst, pora, tydzien: null});
+        }
+      }
+      const whole = cleanText(source);
+      if (whole && !result.dzien.length && !result.tydzien.length) result.dzien.push({tekst: whole, pora: null, tydzien: null});
+      return result;
+    }
+
+    // Adres i hasło do Maca leżą poza bazą i kopią zapasową.
+    const bridgeKey = 'nawyki:most', draftKey = 'nawyki:szkic';
+    function readStored(name) {
+      try { return JSON.parse(localStorage.getItem(name)); } catch { return null; }
+    }
+    function writeStored(name, value) {
+      try {
+        if (value === null) localStorage.removeItem(name);
+        else localStorage.setItem(name, JSON.stringify(value));
+        return true;
+      } catch { return false; }
+    }
+    function bridgeAddress(value) {
+      try {
+        const url = new URL(value.trim());
+        const near = url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname);
+        if ((url.protocol !== 'https:' && !near) || url.username || url.password || url.search || url.hash) return null;
+        return url.origin + url.pathname.replace(/\/+$/, '');
+      } catch { return null; }
+    }
+    function readBridge() {
+      const data = readStored(bridgeKey);
+      if (!isObject(data) || typeof data.adres !== 'string' || typeof data.haslo !== 'string' || !data.haslo) return null;
+      const adres = bridgeAddress(data.adres);
+      return adres && {adres, haslo: data.haslo};
+    }
+    async function askBridge({adres, haslo}, path, limit, signal, body) {
+      const controller = new AbortController();
+      const stop = () => controller.abort();
+      const timer = setTimeout(stop, limit);
+      signal?.addEventListener('abort', stop);
+      if (signal?.aborted) stop();
+      try {
+        const token = btoa(String.fromCharCode(...new TextEncoder().encode(haslo)))
+          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const response = await fetch(adres + path, {
+          method: body ? 'POST' : 'GET',
+          headers: {Authorization: 'Bearer ' + token, ...(body && {'Content-Type': 'application/json'})},
+          body: body && JSON.stringify(body),
+          cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+          signal: controller.signal
+        });
+        const text = await response.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch { /* Odpowiedź odrzuci sprawdzenie kształtu. */ }
+        return {status: response.status, data, retry: Number(response.headers.get('Retry-After')) || 0};
+      } catch {
+        return {status: 0};
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+      }
+    }
+    const bridgeAlive = answer => answer.status === 200 && answer.data?.ok === true;
+    function bridgeProblem({status, retry}) {
+      if (status === 0) return 'Mac nie odpowiada.';
+      if (status === 401) return 'Hasło do Maca jest złe.';
+      if (status === 429) return `Za dużo zapytań do Maca.${retry > 0 ? ` Spróbuj ponownie za ${Math.ceil(retry)} s.` : ''}`;
+      if (status === 400 || status === 413) return 'Mac nie przyjął tego tekstu.';
+      if (status === 200) return 'Mac przysłał niezrozumiałą odpowiedź.';
+      return 'Claude na Macu nie dał odpowiedzi.';
+    }
+    // Odpowiedź usługi jest niezaufana. Jedno błędne pole odrzuca całość.
+    function readProposal(data, known) {
+      const isList = value => Array.isArray(value) && value.length <= 40;
+      const isText = value => typeof value === 'string' && cleanText(value) !== '' && value.length <= 4000;
+      if (!isObject(data) || !isList(data.dzien) || !isList(data.tydzien) || !isList(data.pominiete)) return null;
+      if (!data.pominiete.every(isText)) return null;
+      if (!data.tydzien.every(goal => isObject(goal) && isText(goal.tekst) && isRepeat(goal.razy))) return null;
+      const size = known + data.tydzien.length;
+      if (!data.dzien.every(goal => isObject(goal) && isText(goal.tekst) &&
+          (goal.pora === null || isGoalText(goal.pora, goalTimeLimit)) &&
+          (goal.tydzien === null || (Number.isInteger(goal.tydzien) && goal.tydzien >= 0 && goal.tydzien < size)))) return null;
+      return {
+        dzien: data.dzien.map(({tekst, pora, tydzien}) => ({tekst: cleanText(tekst), pora: pora && cleanText(pora), tydzien})),
+        tydzien: data.tydzien.map(({tekst, razy}) => ({tekst: cleanText(tekst), razy})),
+        pominiete: data.pominiete.map(cleanText)
+      };
+    }
     function streaksAtRisk() {
       const result = [];
       const weekend = [5,6,0].includes(dateOf(today).getDay());
@@ -716,7 +1077,8 @@
     function weeklySummary() {
       if (today !== monday(today) || cfg.podsumowanieTygodnia === today) return '';
       const days = week(shift(today,-1));
-      if (!days.some(id => {
+      const goalRows = goalSummary(days);
+      if (!goalRows && !days.some(id => {
         const row = day(id);
         return row.checkins.length || row.drzemki.length || row.drzemkaSnu || row.pobudka || row.spanie ||
           row.higiena || row.celibat !== null || habits.some(([field]) => total(row, field) > 0);
@@ -747,7 +1109,7 @@
         if (field === 'celibat') return `<div class="row"><span>${name}</span><strong>${result} dni</strong></div>`;
         return `<div class="row"><span>${name}</span><strong>${result}</strong></div>`;
       }).join('');
-      return `<section class="panel stack recap"><h2>Twój tydzień ${dates}</h2><div>${rows}</div>
+      return `<section class="panel stack recap"><h2>Twój tydzień ${dates}</h2><div>${rows}${goalRows}</div>
         <div class="row">Średnia długość snu <strong>${durationText(mean(nights))}</strong></div>
         <div>Najdłuższa bieżąca seria: <strong>${leader}</strong></div>
         <button class="primary" data-dismiss-week>OK</button></section>`;
@@ -759,7 +1121,8 @@
       const row = day(id);
       if (row.spanie) return requiredHabits(shift(id,1)).length;
       const evening = +date >= +atClock(id, cfg.celSpania) - eveningLead;
-      return requiredHabits(id).length + (evening ? 1 + Number(!total(row,'higiena')) : 0);
+      const unsettled = dayGoals(id).cele.length > 0 && !isSettled(id);
+      return requiredHabits(id).length + (evening ? 1 + Number(!total(row,'higiena')) + Number(unsettled) : 0);
     }
     function badgePermission() {
       try {
@@ -1160,6 +1523,7 @@
           </div></div>
           <p class="note">Stuknij dzień lub wynik, żeby go poprawić. Mocniejszy kolor oznacza większy postęp.</p>
         </section>
+        ${goalHistory(days)}
         ${sleepWeek(days)}
         <section class="panel stack"><h2>Serie</h2>
           <div class="stats"><small>Nawyk</small><small>Bieżąca</small><small>Rekord</small>${stats}</div>
@@ -1215,6 +1579,7 @@
           <div class="row">${picker('od','Od')}${picker('do','Do')}</div>
           <small>Pytanie o nawyki pojawia się raz dziennie, przy pierwszym otwarciu po 4:00. Kolejne otwarcia same zapisują check-in. Godziny Od-Do wyznaczają, co liczy się jako pominięta godzina.</small>
         </section>
+        ${goalSettings(off)}
         <section class="panel stack">
           <h2>Pobudka i pójście spać</h2>
           <div class="row">
@@ -1293,11 +1658,11 @@
         if (!queue.failed) flush(path);
       }
       if (queues.size) throw new Error(storageMessage);
-      return JSON.stringify({
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        documents: db.readBackup().documents
-      }, null, 2);
+      // Uszkodzony wpis celów trafia do kopii po naprawie, żeby kopia dała się przywrócić.
+      const documents = Object.fromEntries(Object.entries(db.readBackup().documents)
+        .map(([path, data]) => isGoalPath(path) ? [path, normalizeGoals(path, data)] : [path, data])
+        .filter(([path, data]) => !isGoalPath(path) || data));
+      return JSON.stringify({version: 1, exportedAt: new Date().toISOString(), documents}, null, 2);
     }
 
     function downloadBackup(json) {
@@ -1359,6 +1724,11 @@
           if (Object.hasOwn(data, 'podsumowanieTygodnia') && !isSummaryDate(data.podsumowanieTygodnia)) invalid();
           if (Object.hasOwn(data, 'higienaPunkty') && !isHygieneList(data.higienaPunkty)) invalid();
           if (Object.hasOwn(data, 'celibatEtykiety') && !isCelibatLabels(data.celibatEtykiety)) invalid();
+          if (Object.hasOwn(data, 'pytanieOCele') && typeof data.pytanieOCele !== 'boolean') invalid();
+          continue;
+        }
+        if (isGoalPath(path)) {
+          if (!isGoalBackup(path, data)) invalid();
           continue;
         }
         const id = path.slice(5);
@@ -1410,6 +1780,7 @@
         confirmed.clear();
         visibleFields.clear();
         session = '';
+        closePlan();
         const input = document.getElementById('restore-text');
         if (input) input.value = '';
         showBackupStatus('Przywrócono dane z kopii.');
@@ -1451,6 +1822,530 @@
       change(dayPath(today), {[field]: [...day(today)[field], stamp.toISOString()]}, true);
     }
 
+    // Szkic planu istnieje tak długo, jak otwarty jest ekran planowania.
+    let draft = null, planRequest = null, bridgeStatus = '', bridgeCheck = 0;
+    const saveDraft = () => writeStored(draftKey, draft);
+    const isDraftText = value => typeof value === 'string';
+    function normalizeDraft(value) {
+      if (!isObject(value) || !goalDocument(goalDayPath(String(value.dzien))) || !isDraftText(value.tekst)) return null;
+      const list = items => (Array.isArray(items) ? items : []).filter(item => isObject(item) && isGoalId(item.id) &&
+        isDraftText(item.tekst)).map(item => ({
+          id: item.id, tekst: item.tekst, wybrany: item.wybrany === true, zTekstu: item.zTekstu === true,
+          pora: isDraftText(item.pora) ? item.pora : '', tydzien: isGoalId(item.tydzien) ? item.tydzien : null,
+          razy: isRepeat(item.razy) ? item.razy : 1
+        }));
+      return {
+        dzien: value.dzien, tekst: value.tekst, krok: value.krok === 'lista' ? 'lista' : 'tekst', reczny: value.reczny === true,
+        cele: list(value.cele), tygodniowe: list(value.tygodniowe),
+        znane: (Array.isArray(value.znane) ? value.znane : []).filter(isGoalId),
+        pominiete: (Array.isArray(value.pominiete) ? value.pominiete : []).filter(isDraftText),
+        komunikat: isDraftText(value.komunikat) ? value.komunikat : ''
+      };
+    }
+    function openPlan(krok, reczny) {
+      const old = normalizeDraft(readStored(draftKey));
+      // Niezapisany wpis z wczoraj wraca jako tekst, bo jego cele dotyczyły innego dnia.
+      const tekst = old && old.dzien !== today && old.dzien >= shift(today, -1) ? [old.tekst,
+        ...[...old.cele, ...old.tygodniowe].filter(goal => !goal.zTekstu && !old.znane.includes(goal.id)).map(goal => goal.tekst)
+      ].filter(Boolean).join('\n') : '';
+      draft = old?.dzien === today ? old : {
+        dzien: today, tekst, krok, reczny, cele: [], tygodniowe: [], znane: [], pominiete: [], komunikat: ''
+      };
+      edit = '';
+      syncDraft();
+      // Poranny ekran bez wpisu nie zostawia śladu. Otwarty ręcznie ma przetrwać odświeżenie.
+      if (reczny || tekst) saveDraft();
+    }
+    function closePlan() {
+      stopPlanRequest();
+      draft = null;
+      writeStored(draftKey, null);
+    }
+    function stopPlanRequest() {
+      planRequest?.controller.abort();
+      planRequest = null;
+    }
+    function fitDraft() {
+      for (const list of [draft.cele, draft.tygodniowe]) {
+        if (list.length <= goalLimit) for (const goal of list) goal.wybrany = true;
+      }
+    }
+    function addToDraft(list, goal) {
+      const item = {id: newGoalId(), tekst: '', pora: '', tydzien: null, razy: 1, zTekstu: false, ...goal};
+      item.wybrany = list.filter(other => other.wybrany).length < goalLimit;
+      list.push(item);
+      return item.id;
+    }
+    const inDraft = id => [...draft.cele, ...draft.tygodniowe].some(goal => goal.id === id);
+    // Do szkicu trafiają cele już zapisane i przeniesione z wczoraj. Lista znanych chroni przed powtórzeniem.
+    function syncDraft() {
+      const saved = dayGoals(today).cele, weekly = weekGoals(today).cele;
+      const own = new Set([...saved, ...weekly].map(goal => goal.id));
+      const carried = dayGoals(shift(today, -1)).cele.filter(goal => goal.decyzja === 'przenies' && !own.has(goal.id));
+      let changed = false;
+      for (const [list, goals] of [[draft.tygodniowe, weekly], [draft.cele, saved], [draft.cele, carried]]) {
+        for (const {id, tekst, pora, tydzien, razy} of goals) {
+          if (draft.znane.includes(id)) continue;
+          draft.znane.push(id);
+          if (!inDraft(id)) addToDraft(list, {id, tekst, pora: pora || '', tydzien: tydzien || null, razy: razy || 1});
+          changed = true;
+        }
+      }
+      if (changed) fitDraft();
+    }
+    function planDue() {
+      const goals = dayGoals(today);
+      return ready() && !locked && !bedtimeLocked && !disabled() && cfg.pytanieOCele && !goals.cele.length &&
+        !goals.pominiete && now.getHours() >= 4 && now.getHours() < 17;
+    }
+    function updatePlan() {
+      if (!ready()) return false;
+      if (draft && draft.dzien !== today) {
+        // Zapisany szkic zostaje, żeby kolejne planowanie mogło odzyskać z niego tekst.
+        stopPlanRequest();
+        draft = null;
+      }
+      if (bedtimeLocked || locked) {
+        stopPlanRequest();
+        return false;
+      }
+      if (!draft) {
+        if (normalizeDraft(readStored(draftKey))?.dzien === today || planDue()) openPlan('tekst', false);
+      }
+      if (draft) {
+        edit = '';
+        syncDraft();
+      }
+      return Boolean(draft);
+    }
+    const planButton = (action, text, attrs = '') => `<button type="button" data-plan="${action}" ${attrs}>${text}</button>`;
+    function leftovers() {
+      const yesterday = dayGoals(shift(today, -1)).cele.filter(goal => goal.stan === null && !inDraft(goal.id));
+      const last = shift(monday(today), -7);
+      const unfinished = weekGoals(today).cele.length ? [] : weekGoals(last).cele.filter(goal =>
+        goal.stan === null && !weekProgress(last, goal).done && !inDraft(goal.id));
+      const block = (title, goals, kind, take) => goals.length ? `<section class="stack"><h2>${title}</h2>
+        ${goals.map(goal => `<article class="stack"><h3>${escapeHTML(goal.tekst)}</h3><div class="actions">
+          ${[['zrobione','Zrobione'],['wez',take],['odpusc','Odpuść']].map(([action, text]) =>
+            planButton(kind + '-' + action, text, `data-cel="${goal.id}"`)).join('')}</div></article>`).join('')}</section>` : '';
+      return block('Zostało z wczoraj', yesterday, 'wczoraj', 'Weź na dziś') +
+        block('Zostało z poprzedniego tygodnia', unfinished, 'tydzien', 'Weź na ten tydzień');
+    }
+    const planExit = () => draft.reczny ? planButton('anuluj', 'Anuluj', 'class="later"') :
+      planButton('pomin', 'Pomiń dziś', 'class="later"');
+    const planMessage = () => draft.komunikat ? `<div class="risk" role="status">${escapeHTML(draft.komunikat)}</div>` : '';
+    function planPage(brand) {
+      const weekly = weekGoals(today);
+      if (draft.krok === 'lista') return reviewPage(brand);
+      const busy = planRequest !== null;
+      return `<div class="wrap plan stack" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+        ${brand}
+        <div><h1 id="plan-title">Co dziś chcesz zrobić?</h1>
+          <p class="hint">${!weekly.cele.length && !weekly.pominiete ? 'Ten tydzień nie ma jeszcze celów. Powiedz też, co chcesz osiągnąć w tym tygodniu.' :
+            'Wystarczą najwyżej trzy cele.'}</p></div>
+        ${planMessage()}
+        <div><textarea id="plan-text" data-plan-pole="szkic" rows="5" aria-label="Twoje cele" ${busy ? 'readonly' : ''}
+          placeholder="Np. dziś pół godziny gitary o 18, w tym tygodniu dwa treningi"></textarea>
+          <p class="hint">Mów mikrofonem z klawiatury albo Wispr Flow</p></div>
+        ${busy ? `<div class="stack"><strong role="status">${planRequest.etap}</strong>${planButton('przerwij', 'Przerwij', 'class="later finish"')}</div>` :
+          `${leftovers()}<div class="stack">${planButton('rozpisz', 'Rozpisz na cele', 'class="primary finish"')}
+          ${planButton('recznie', draft.cele.length || draft.tygodniowe.length ? 'Przejdź do listy celów' : 'Wpiszę ręcznie', 'class="later"')}
+          ${planExit()}</div>`}
+      </div>`;
+    }
+    function reviewPage(brand) {
+      const section = (kind, list, title, other) => `<section class="stack">
+        <h2>${title}, <span data-plan-licznik="${kind}"></span> z ${goalLimit}</h2>
+        ${list.map((goal, index) => {
+          const field = (name, attrs = '') => `id="cel-${name}-${goal.id}" data-plan-pole="${name}" data-cel="${goal.id}" ${attrs}`;
+          const extra = kind === 'dzien' ? `<label>Pora<input ${field('pora')} maxlength="${goalTimeLimit}" autocomplete="off" placeholder="np. 18:00"></label>
+            ${draft.tygodniowe.length ? `<label>Krok do celu tygodnia<select ${field('tydzien')}><option value="">Brak</option>
+              ${draft.tygodniowe.filter(item => item.wybrany).map(item => `<option value="${item.id}"></option>`).join('')}</select></label>` : ''}` :
+            `<label>Ile razy w tygodniu<select ${field('razy')}>${range(7).map(i => `<option value="${i+1}">${i+1}</option>`).join('')}</select></label>`;
+          return `<article class="stack ${goal.wybrany ? '' : 'unchosen'}">
+            <label>Cel ${index + 1}<textarea ${field('tekst')} rows="2"></textarea></label>
+            <small data-plan-dlugosc="${goal.id}" role="status" hidden></small>
+            <div class="plan-fields">${extra}</div>
+            ${list.length > goalLimit ? `<div class="actions">${planButton('wybierz', `${goal.wybrany ? icon('check',14) : ''}${goal.wybrany ? 'Zapisze się' : 'Nie zapisze się'}`,
+              `data-cel="${goal.id}" aria-pressed="${goal.wybrany}"`)}</div>
+              ${goal.wybrany ? '' : `<small>Limit to ${goalLimit}. Ten cel się nie zapisze, dopóki nie odznaczysz lub nie usuniesz innego.</small>`}` : ''}
+            <div class="actions">${planButton('przesun', other, `data-cel="${goal.id}"`)}${planButton('usun', 'Usuń', `data-cel="${goal.id}" aria-label="Usuń cel ${index + 1}"`)}</div>
+          </article>`;
+        }).join('')}
+        ${list.length < goalLimit ? planButton('dodaj-' + kind, kind === 'dzien' ? 'Dodaj cel na dziś' : 'Dodaj cel na tydzień', 'class="later"') : ''}
+      </section>`;
+      return `<div class="wrap plan stack" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+        ${brand}
+        <div><h1 id="plan-title">Tak to rozumiem</h1>
+          <p class="hint">Popraw, co trzeba. Nic się nie zapisze, dopóki nie stukniesz „Zapisz cele”.</p></div>
+        ${planMessage()}
+        ${draft.pominiete.length ? `<div class="risk"><strong>Tego nie zamieniłem na cele</strong><ul>${draft.pominiete.map(text => `<li>${escapeHTML(text)}</li>`).join('')}</ul></div>` : ''}
+        ${section('dzien', draft.cele, 'Dziś', 'Przenieś na tydzień')}
+        ${section('tydzien', draft.tygodniowe, 'Ten tydzień', 'Przenieś na dziś')}
+        <div class="stack">${planButton('zapisz', 'Zapisz cele', 'class="primary finish"')}
+          ${planButton('od-nowa', 'Powiedz jeszcze raz', 'class="later"')}${planExit()}</div>
+      </div>`;
+    }
+    // Teksty wpisujemy poza szablonem, żeby odświeżenie widoku nie przerywało dyktowania.
+    function fillPlan() {
+      const goals = new Map([...draft.cele, ...draft.tygodniowe].map(goal => [goal.id, goal]));
+      const set = (element, property, value) => { if (element[property] !== value) element[property] = value; };
+      for (const element of main.querySelectorAll('[data-plan-pole="tydzien"] option')) {
+        if (element.value) set(element, 'textContent', cutText(goals.get(element.value).tekst, goalTextLimit) || 'Cel bez treści');
+      }
+      for (const element of main.querySelectorAll('[data-plan-pole]')) {
+        const {planPole, cel} = element.dataset;
+        const goal = goals.get(cel);
+        const value = planPole === 'szkic' ? draft.tekst : String(goal[planPole] ?? '');
+        set(element, 'value', planPole === 'tydzien' && !draft.tygodniowe.some(item => item.id === value && item.wybrany) ? '' : value);
+      }
+      for (const element of main.querySelectorAll('[data-plan-dlugosc]')) {
+        const size = textLength(cleanText(goals.get(element.dataset.planDlugosc).tekst));
+        element.hidden = size <= goalTextLimit;
+        set(element, 'textContent', element.hidden ? '' : `Ten cel ma ${size} znaków. Zapisze się pierwsze ${goalTextLimit}.`);
+      }
+      for (const [kind, list] of [['dzien', draft.cele], ['tydzien', draft.tygodniowe]]) {
+        const element = main.querySelector(`[data-plan-licznik="${kind}"]`);
+        if (element) set(element, 'textContent', String(list.filter(goal => goal.wybrany && cleanText(goal.tekst)).length));
+      }
+    }
+    function planInput(event) {
+      const {planPole, cel} = event.target.dataset;
+      if (!draft || !planPole) return;
+      const value = event.target.value;
+      if (planPole === 'szkic') draft.tekst = value;
+      else {
+        const goal = [...draft.cele, ...draft.tygodniowe].find(item => item.id === cel);
+        if (!goal) return;
+        goal[planPole] = planPole === 'razy' ? Number(value) : planPole === 'tydzien' ? value || null : value;
+      }
+      saveDraft();
+      fillPlan();
+    }
+    function applyProposal(proposal, known, message) {
+      // Nowe rozpisanie zastępuje poprzednie. Cele zapisane, przeniesione i wpisane ręcznie zostają.
+      const keep = goal => !goal.zTekstu && (cleanText(goal.tekst) || draft.znane.includes(goal.id));
+      draft.cele = draft.cele.filter(keep);
+      draft.tygodniowe = draft.tygodniowe.filter(keep);
+      const refs = [...known, ...proposal.tydzien.map(goal => addToDraft(draft.tygodniowe, {...goal, zTekstu: true}))];
+      for (const {tekst, pora, tydzien} of proposal.dzien) {
+        addToDraft(draft.cele, {tekst, pora: pora || '', tydzien: refs[tydzien] || null, zTekstu: true});
+      }
+      fitDraft();
+      draft.pominiete = proposal.pominiete || [];
+      draft.komunikat = message;
+      draft.krok = 'lista';
+      planRequest = null;
+      saveDraft();
+      render();
+    }
+    async function writeGoals() {
+      if (planRequest) return;
+      const text = draft.tekst.trim();
+      if (!text) {
+        draft.komunikat = 'Najpierw powiedz albo wpisz, co chcesz zrobić.';
+        render();
+        return;
+      }
+      const chosen = list => list.filter(goal => goal.wybrany && !goal.zTekstu && cleanText(goal.tekst));
+      const weekly = chosen(draft.tygodniowe);
+      const known = weekly.map(goal => goal.id);
+      const alone = message => applyProposal(splitLocally(text), known, message);
+      const bridge = readBridge();
+      if (!bridge) return alone('Claude na Macu nie jest podłączony. Podzieliłem tekst bez AI - sprawdź.');
+      if (text.length > 4000) return alone('Tekst ma ponad 4000 znaków. Podzieliłem go bez AI - sprawdź.');
+      const request = planRequest = {controller: new AbortController(), etap: 'Łączę się z Makiem...'};
+      const owner = draft;
+      // Po przerwaniu, zmianie dnia lub wyjściu z ekranu spóźniona odpowiedź nic nie zmienia.
+      const current = () => planRequest === request && draft === owner && owner.dzien === logical(new Date());
+      draft.komunikat = '';
+      render();
+      if (!current()) return;
+      const health = await askBridge(bridge, '/zdrowie', 4000, request.controller.signal);
+      if (!current()) return;
+      if (!bridgeAlive(health)) return failed(health);
+      request.etap = 'Claude rozpisuje cele...';
+      render();
+      if (!current()) return;
+      const answer = await askBridge(bridge, '/cele', 60000, request.controller.signal, {
+        tekst: text, dzis: today,
+        dzienTygodnia: ['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'][dateOf(today).getDay()],
+        godzina: clockText(new Date()),
+        aktualne: {
+          dzien: chosen(draft.cele).map(goal => cutText(goal.tekst, goalTextLimit)),
+          tydzien: weekly.map(goal => ({tekst: cutText(goal.tekst, goalTextLimit), razy: goal.razy}))
+        }
+      });
+      if (!current()) return;
+      const proposal = answer.status === 200 ? readProposal(answer.data, known.length) : null;
+      if (!proposal) return failed(answer);
+      applyProposal(proposal, known, proposal.dzien.length || proposal.tydzien.length ? '' :
+        'Claude nie znalazł tu celów. Dodaj je ręcznie albo powiedz jeszcze raz.');
+
+      function failed(result) {
+        alone(`${bridgeProblem(result)} Podzieliłem tekst bez AI - sprawdź.${result.status === 401 ? ' Hasło poprawisz w Ustawieniach.' : ''}`);
+      }
+    }
+    function savePlan() {
+      const start = monday(today), yesterday = shift(today, -1);
+      const savedDay = dayGoals(today), savedWeek = weekGoals(today);
+      const saved = new Map([...savedDay.cele, ...savedWeek.cele].map(goal => [goal.id, goal]));
+      const chosen = list => list.filter(goal => goal.wybrany && cleanText(goal.tekst));
+      const daily = chosen(draft.cele), weekly = chosen(draft.tygodniowe);
+      const blank = [...draft.cele, ...draft.tygodniowe].some(goal => !cleanText(goal.tekst) && saved.has(goal.id));
+      if (blank || (!daily.length && !weekly.length && !saved.size)) {
+        draft.komunikat = blank ? 'Zapisany cel nie ma teraz treści. Wpisz ją albo usuń ten cel.' : 'Wpisz co najmniej jeden cel.';
+        render();
+        main.scrollTop = 0;
+        return;
+      }
+      const weekIds = new Set(weekly.map(goal => goal.id));
+      // Cel przesunięty między dniem a tygodniem zachowuje tylko wspólny stan „zrobione”.
+      const stateOf = (id, list) => list.find(goal => goal.id === id)?.stan ?? (saved.get(id)?.stan === 'zrobione' ? 'zrobione' : null);
+      const writes = [];
+      if (weekly.length || savedWeek.cele.length) writes.push([goalWeekPath(start), {
+        cele: weekly.map(({id, tekst, razy}) => ({
+          id, tekst: cutText(tekst, goalTextLimit), razy,
+          reczne: savedWeek.cele.find(goal => goal.id === id)?.reczne ?? 0, stan: stateOf(id, savedWeek.cele)
+        })),
+        pominiete: !weekly.length
+      }]);
+      writes.push([goalDayPath(today), {
+        cele: daily.map(({id, tekst, pora, tydzien}) => ({
+          id, tekst: cutText(tekst, goalTextLimit), pora: cutText(pora, goalTimeLimit) || null,
+          tydzien: weekIds.has(tydzien) ? tydzien : null, stan: stateOf(id, savedDay.cele),
+          decyzja: savedDay.cele.find(goal => goal.id === id)?.decyzja ?? null
+        })),
+        pominiete: !daily.length
+      }]);
+      // Usunięty cel tygodnia znika z powiązań, a usunięty cel z wczoraj nie wraca przy następnym otwarciu.
+      const removed = savedWeek.cele.filter(goal => !weekIds.has(goal.id)).map(goal => goal.id);
+      for (const id of new Set([...week(today), yesterday])) {
+        if (id === today) continue;
+        const {cele} = dayGoals(id);
+        const next = cele.map(goal => ({
+          ...goal, tydzien: monday(id) === start && removed.includes(goal.tydzien) ? null : goal.tydzien,
+          decyzja: id === yesterday && goal.decyzja === 'przenies' && draft.znane.includes(goal.id) && !inDraft(goal.id) ? 'odpusc' : goal.decyzja
+        }));
+        if (JSON.stringify(next) !== JSON.stringify(cele)) writes.push([goalDayPath(id), {cele: next}]);
+      }
+      for (const [path, patch] of writes) {
+        if (!commit(path, patch)) return;
+      }
+      closePlan();
+      render();
+    }
+    function setGoal(id, goalId, patch) {
+      commit(goalDayPath(id), {cele: dayGoals(id).cele.map(goal => goal.id === goalId ? {...goal, ...patch} : goal)});
+    }
+    function setWeekGoal(start, goalId, patch) {
+      commit(goalWeekPath(start), {cele: weekGoals(start).cele.map(goal => goal.id === goalId ? {...goal, ...patch} : goal)});
+    }
+    function handlePlan({plan, cel}) {
+      const yesterday = shift(today, -1), last = shift(monday(today), -7);
+      const list = draft.cele.some(goal => goal.id === cel) ? draft.cele : draft.tygodniowe;
+      const index = list.findIndex(goal => goal.id === cel);
+      if (plan === 'przerwij') {
+        stopPlanRequest();
+        draft.komunikat = 'Przerwano. Twój tekst został.';
+      } else if (planRequest) return;
+      else if (plan === 'rozpisz') { writeGoals(); return; }
+      else if (plan === 'zapisz') { savePlan(); return; }
+      else if (plan === 'anuluj') {
+        closePlan();
+        render();
+        return;
+      } else if (plan === 'pomin') {
+        commit(goalDayPath(today), {pominiete: true});
+        closePlan();
+        render();
+        return;
+      } else if (plan === 'recznie') {
+        if (!draft.cele.length) addToDraft(draft.cele);
+        if (!draft.tygodniowe.length) addToDraft(draft.tygodniowe);
+        draft.krok = 'lista';
+        draft.komunikat = '';
+      } else if (plan === 'od-nowa') {
+        draft.krok = 'tekst';
+        draft.komunikat = '';
+      } else if (plan === 'dodaj-dzien') addToDraft(draft.cele);
+      else if (plan === 'dodaj-tydzien') addToDraft(draft.tygodniowe);
+      else if (plan === 'wczoraj-wez' || plan === 'tydzien-wez') {
+        const daily = plan === 'wczoraj-wez';
+        const goal = (daily ? dayGoals(yesterday) : weekGoals(last)).cele.find(item => item.id === cel);
+        if (!goal || inDraft(cel)) return;
+        const {tekst, pora, tydzien, razy} = goal;
+        draft.znane.push(cel);
+        addToDraft(daily ? draft.cele : draft.tygodniowe, {id: cel, tekst, pora: pora || '', tydzien: tydzien || null, razy: razy || 1});
+        // Najpierw szkic, potem decyzja. Przerwanie między nimi nie gubi ani nie podwaja celu.
+        saveDraft();
+        if (daily) setGoal(yesterday, cel, {stan: 'nie', decyzja: 'przenies'});
+      } else if (plan === 'wczoraj-zrobione') setGoal(yesterday, cel, {stan: 'zrobione', decyzja: null});
+      else if (plan === 'wczoraj-odpusc') setGoal(yesterday, cel, {stan: 'nie', decyzja: 'odpusc'});
+      else if (plan === 'tydzien-zrobione') setWeekGoal(last, cel, {stan: 'zrobione'});
+      else if (plan === 'tydzien-odpusc') setWeekGoal(last, cel, {stan: 'odpuszczone'});
+      else if (index < 0) return;
+      else if (plan === 'usun' || plan === 'przesun') {
+        const [goal] = list.splice(index, 1);
+        if (list === draft.tygodniowe) for (const item of draft.cele) if (item.tydzien === cel) item.tydzien = null;
+        if (plan === 'przesun') addToDraft(list === draft.cele ? draft.tygodniowe : draft.cele, {...goal, tydzien: null});
+      } else if (plan === 'wybierz') {
+        const goal = list[index];
+        const full = list.filter(item => item.wybrany).length >= goalLimit;
+        draft.komunikat = !goal.wybrany && full ? `Masz już ${goalLimit} zaznaczone cele. Najpierw odznacz jeden z nich.` : '';
+        goal.wybrany = !goal.wybrany && !full;
+        if (draft.komunikat) main.scrollTop = 0;
+      }
+      if (draft) {
+        fitDraft();
+        saveDraft();
+      }
+      render();
+    }
+
+    function goalAnswers(id, goal, decisions) {
+      const button = (value, text, active, name) => `<button type="button" data-goal="${goal.id}" data-${name}="${value}"
+        aria-pressed="${active}">${active ? icon('check',14) : ''}${text}</button>`;
+      return `<article class="stack goal-answer"><div class="row"><h3>${escapeHTML(goal.tekst)}</h3>${goal.pora ? `<small>${escapeHTML(goal.pora)}</small>` : ''}</div>
+        <div class="actions" role="group" aria-label="Wynik celu">${Object.entries(goalStates).map(([value, text]) =>
+          button(value, text, goal.stan === value, 'goal-state')).join('')}</div>
+        ${decisions && (goal.stan === 'czesciowo' || goal.stan === 'nie') ? `<div class="actions" role="group" aria-label="Co dalej z celem">
+          ${Object.entries(goalDecisions).map(([value, text]) => button(value, text, goal.decyzja === value, 'goal-decision')).join('')}</div>` : ''}
+      </article>`;
+    }
+    function goalReview(id, title, decisions) {
+      const {cele} = dayGoals(id);
+      return cele.length ? `<section class="stack"><h2>${title}</h2>${cele.map(goal => goalAnswers(id, goal, decisions)).join('')}</section>` : '';
+    }
+    function handleGoal(data) {
+      const id = edit || today;
+      const goal = dayGoals(id).cele.find(item => item.id === data.goal);
+      if (!goal) return;
+      if (data.goalDecision) {
+        setGoal(id, goal.id, {decyzja: goal.decyzja === data.goalDecision ? null : data.goalDecision});
+        return;
+      }
+      const value = data.goalState || 'zrobione';
+      const stan = goal.stan === value ? null : value;
+      setGoal(id, goal.id, {stan, decyzja: stan === null || stan === 'zrobione' ? null : goal.decyzja});
+    }
+    function handleWeekGoal(data) {
+      const goal = weekGoals(today).cele.find(item => item.id === data.weekGoal);
+      if (!goal) return;
+      const progress = weekProgress(today, goal);
+      if (!data.step) {
+        setWeekGoal(monday(today), goal.id, {stan: goal.stan === 'zrobione' ? null : 'zrobione'});
+        return;
+      }
+      const target = Math.max(0, progress.value + Number(data.step));
+      setWeekGoal(monday(today), goal.id, {stan: null, reczne: target - progress.steps});
+    }
+    function goalCards() {
+      const off = ready() ? '' : 'disabled';
+      const daily = dayGoals(today).cele, weekly = weekGoals(today).cele;
+      const {started, current, best, left} = goalStreak();
+      const reserve = `Zapas: ${left} z ${weeklyReserve} dni w tym tygodniu`;
+      const run = `Seria rozliczania: ${seriesText(current)}`;
+      if (!daily.length && !weekly.length) return `<section class="panel stack goals"><h2>Cele</h2>
+        <small>Na dziś i na ten tydzień nie masz jeszcze celów.${started ? ` ${run}. ${reserve}.` : ''}</small>
+        <button data-open-plan="tekst" class="primary" ${off}>Dodaj cele</button></section>`;
+      const rest = 7 - week(today).indexOf(today);
+      const rows = daily.map(goal => `<button type="button" class="goal" data-goal="${goal.id}" aria-pressed="${goal.stan === 'zrobione'}" ${off}>
+        <span class="hygiene-box" aria-hidden="true">${goal.stan === 'zrobione' ? icon('check',14) : ''}</span>
+        <span class="title">${escapeHTML(goal.tekst)}${goal.stan ? `<small>${goalStates[goal.stan]}</small>` : ''}</span>
+        ${goal.pora ? `<small class="goal-time">${escapeHTML(goal.pora)}</small>` : ''}</button>`).join('');
+      const weeks = weekly.map(goal => {
+        const {linked, steps, done, value} = weekProgress(today, goal);
+        const controls = goal.razy > 1 ? `<div class="row"><div class="number">${value} <span>/ ${goal.razy}</span></div>
+            <small>${done ? 'Zrobione' : 'W toku'}</small></div>
+          <div class="meter">${range(goal.razy).map(i => `<i class="${i < value ? 'on' : ''}"></i>`).join('')}</div>
+          <div class="actions"><button class="step" data-week-goal="${goal.id}" data-step="-1" aria-label="${escapeHTML(goal.tekst)}, odejmij" ${value ? off : 'disabled'}>-1</button>
+            <button class="step primary" data-week-goal="${goal.id}" data-step="1" aria-label="${escapeHTML(goal.tekst)}, dodaj" ${off}>+1</button></div>` :
+          `<div class="actions"><button data-week-goal="${goal.id}" aria-label="${escapeHTML(goal.tekst)}, zrobione" aria-pressed="${done}" ${off}>${done ? icon('check',17) : ''}Zrobione</button>
+            <small>${linked ? `Kroki: ${steps} z ${linked}` : 'Bez kroków'}</small></div>`;
+        return `<div class="week-goal"><h3>${escapeHTML(goal.tekst)}</h3>${controls}</div>`;
+      }).join('');
+      return `<div class="stack goals">
+        <section class="panel stack"><div class="row"><h2>Cele dnia</h2>${daily.length ? `<strong>${goalsDone(today)} z ${daily.length}</strong>` : ''}</div>
+          ${daily.length ? `<div class="stack goal-list">${rows}</div>` : '<small>Na dziś nie masz jeszcze celów.</small>'}
+          <button data-open-plan="${daily.length ? 'lista' : 'tekst'}" ${daily.length ? '' : 'class="primary"'} ${off}>${daily.length ? 'Popraw cele' : 'Dodaj cele'}</button></section>
+        ${weekly.length ? `<section class="panel stack"><div class="row"><h2>Cele tygodnia</h2>
+          <small>${rest === 1 ? 'Ostatni dzień' : `${few(rest) ? 'Zostały' : 'Zostało'} ${rest} dni`}</small></div>${weeks}
+          ${daily.length ? '' : `<button data-open-plan="lista" ${off}>Popraw cele</button>`}</section>` : ''}
+        ${started ? `<section class="panel stack"><div class="row"><h2>Zapas</h2><strong>${left} z ${weeklyReserve} dni</strong></div>
+          <div class="row"><span>${run}</span><small>Rekord ${seriesText(best)}</small></div>
+          <small>Dzień bez rozliczonych celów zużywa zapas. Seria przerywa się dopiero, gdy zapasu zabraknie. Zapas wraca w poniedziałek.</small></section>` : ''}
+      </div>`;
+    }
+    function goalHistory(days) {
+      const weekly = weekGoals(days[0]).cele;
+      const {current, best} = goalStreak();
+      return `<section class="panel stack"><h2>Cele</h2>
+        <div class="goal-week">${days.map((id, i) => {
+          const {length} = dayGoals(id).cele;
+          const name = ['Pn','Wt','Śr','Cz','Pt','So','Nd'][i];
+          return `<div role="img" aria-label="${name}: ${length ? `zrobione ${goalsDone(id)} z ${length}` : 'bez celów'}"><small>${name}</small>
+            <strong>${length ? `${goalsDone(id)}/${length}` : '-'}</strong></div>`;
+        }).join('')}</div>
+        ${weekly.length ? `<div>${weekly.map(goal => {
+          const {value, done} = weekProgress(days[0], goal);
+          const state = done ? 'Zrobione' : goal.stan === 'odpuszczone' ? 'Odpuszczone' : days[6] < today ? 'Niezrobione' : 'W toku';
+          return `<div class="row goal-result"><span>${escapeHTML(goal.tekst)}</span><strong>${goal.razy > 1 ? `${value}/${goal.razy} ` : ''}${state}</strong></div>`;
+        }).join('')}</div>` : '<small>Ten tydzień nie ma celów tygodnia.</small>'}
+        <div class="stats"><small>Seria</small><small>Bieżąca</small><small>Rekord</small>
+          <span>Rozliczanie celów</span><strong>${seriesText(current)}</strong><strong>${seriesText(best)}</strong></div>
+      </section>`;
+    }
+    function goalSummary(days) {
+      const all = days.flatMap(id => dayGoals(id).cele);
+      const weekly = weekGoals(days[0]).cele;
+      const row = (name, done, size) => size ? `<div class="row"><span>${name}</span><strong>${done}/${size}</strong></div>` : '';
+      return row('Cele dnia', all.filter(goal => goal.stan === 'zrobione').length, all.length) +
+        row('Cele tygodnia', weekly.filter(goal => weekProgress(days[0], goal).done).length, weekly.length);
+    }
+    function goalSettings(off) {
+      const bridge = readBridge();
+      const asking = cfg.pytanieOCele;
+      return `<section class="panel stack"><h2>Cele</h2>
+          <div class="actions"><button data-ask-goals aria-pressed="${asking}" ${off}>${asking ? icon('check',17) : ''}Pytaj rano o cele: ${asking ? 'włączone' : 'wyłączone'}</button></div>
+          <small>Pytanie pojawia się raz dziennie, między 4:00 a 17:00. Cele dodasz też na ekranie Dziś.</small></section>
+        <form class="panel stack" data-bridge autocomplete="off"><h2>Claude na Macu</h2>
+          <strong id="bridge-status" role="status">${escapeHTML(bridgeStatus || (bridge ? 'Zapisany, jeszcze niesprawdzony' : 'Niepodłączony'))}</strong>
+          <label>Adres<input id="bridge-address" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"
+            autocomplete="off" placeholder="https://" value="${bridge ? escapeHTML(bridge.adres) : ''}" ${off}></label>
+          <label>Hasło<input id="bridge-password" type="password" autocomplete="off" placeholder="${bridge ? 'Zapisane w telefonie' : ''}" ${off}></label>
+          <div class="actions"><button type="submit" class="primary" ${off}>Zapisz i sprawdź</button>
+            <button type="button" data-bridge-off ${bridge ? off : 'disabled'}>Rozłącz</button></div>
+          <small>Tekst idzie przez Twojego Maca do Claude. Cele zostają w telefonie.</small></form>`;
+    }
+    async function submitBridge(event) {
+      if (!event.target.matches('[data-bridge]')) return;
+      event.preventDefault();
+      if (!ready() || locked || bedtimeLocked || draft) return;
+      const password = document.getElementById('bridge-password');
+      const adres = bridgeAddress(document.getElementById('bridge-address').value);
+      const old = readBridge();
+      const check = ++bridgeCheck;
+      const show = text => { bridgeStatus = text; render(); };
+      if (!adres) return show('Wpisz pełny adres zaczynający się od https://');
+      // Zapisane hasło nie może trafić pod nowy adres bez ponownego wpisania.
+      const haslo = password.value || (old?.adres === adres ? old.haslo : '');
+      if (!haslo) return show(old ? 'Zmieniasz adres. Wpisz hasło ponownie.' : 'Wpisz hasło.');
+      if (!writeStored(bridgeKey, {adres, haslo})) return show('Nie udało się zapisać połączenia w telefonie.');
+      password.value = '';
+      show('Sprawdzam połączenie...');
+      const health = await askBridge({adres, haslo}, '/zdrowie', 4000);
+      if (check !== bridgeCheck) return;
+      show(bridgeAlive(health) ? 'Połączono' : bridgeProblem(health));
+    }
+    function disconnectBridge() {
+      bridgeCheck++;
+      const done = writeStored(bridgeKey, null);
+      for (const id of ['bridge-address', 'bridge-password']) document.getElementById(id).value = '';
+      bridgeStatus = done ? 'Rozłączono' : 'Nie udało się usunąć połączenia.';
+      render();
+    }
+
     let lastHTML = '', lastFooter = '', restoring = false;
     function render() {
       if (restoring) return;
@@ -1460,13 +2355,14 @@
         return;
       }
       const failed = [...queues.values()].find(q => q.failed);
+      const planning = updatePlan();
       if (error) notice.textContent = error;
       else if (failed) {
         notice.innerHTML = `Nie zapisano. ${escapeHTML(failed.failed)}
           <button data-retry>Ponów zapis</button>`;
       } else if (notice.textContent !== shortcutStatus) notice.textContent = shortcutStatus;
 
-      const nextView = bedtimeLocked ? 'bedtime-'+today : locked ? 'lock'+session : edit ? 'edit'+edit : tab+'-'+today;
+      const nextView = bedtimeLocked ? 'bedtime-'+today : locked ? 'lock'+session : planning ? `plan-${today}-${draft.krok}` : edit ? 'edit'+edit : tab+'-'+today;
       const switched = view !== nextView;
       const brand = `<div class="brand"><span class="mark">${icon('check',20)}</span>Nawyki</div>`;
       let html = '', bottom = '';
@@ -1484,6 +2380,7 @@
           <div class="bedtime-hour">${cfg.celSpania}</div>
           <p>${timing}</p>
           ${bedtimeRun >= 2 ? `<strong>Seria pójścia spać: ${bedtimeRun} dni - nie przerwij</strong>` : ''}
+          ${goalReview(today, 'Jak poszło?', true)}
           <h2>Higiena snu</h2>
           ${hygieneList(row, '')}
           <button class="primary finish" data-bedtime>Idę spać</button>
@@ -1501,12 +2398,14 @@
         </div>`;
         bottom = `<div class="wrap"><button data-done class="primary finish">
           ${confirmed.size ? 'Gotowe' : 'Pomiń - nic nowego'}</button></div>`;
+      } else if (planning) {
+        html = planPage(brand);
       } else if (edit) {
         html = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Edycja dnia">
           <div class="wrap stack"><div class="row"><h2>${label(edit)} ${edit.slice(0,4)}</h2>
           <button data-close>Zamknij</button></div>
           <small>Zmiany zapisują się od razu. Edycja nie dodaje check-inu.</small>
-          ${cards(edit)}</div></div>`;
+          ${goalReview(edit, 'Cele dnia', false)}${cards(edit)}</div></div>`;
       } else {
         const date = dateOf(today).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long'});
         let content = '';
@@ -1515,7 +2414,7 @@
             'Drzemka do ' + new Date(until).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}) :
             requiredHabits(today).length ? 'Check-in zapisany. Zaznacz tylko to, co się zmieniło.' :
             'Wszystko odhaczone - wracaj do pracy';
-          content = (ready() ? `${riskBanner()}${weeklySummary()}<div class="success">${status}</div>${summary()}` : '') + cards(today);
+          content = (ready() ? `${riskBanner()}${weeklySummary()}<div class="success">${status}</div>${summary()}${goalCards()}` : '') + cards(today);
         } else if (tab === 1) content = historyPage();
         else content = settings();
         html = `<div class="wrap"><div class="row">${brand}<small>${date}</small></div>
@@ -1524,8 +2423,8 @@
           `<button data-tab="${id}" ${Number(id)===tab ? 'aria-current="page"' : ''}>
             ${icon(item.icon)}${item.name}</button>`).join('')}</nav>`;
       }
-      app.className = locked || bedtimeLocked ? 'lock' : edit ? 'editing' : '';
-      footer.hidden = bedtimeLocked;
+      app.className = locked || bedtimeLocked || planning ? 'lock' : edit ? 'editing' : '';
+      footer.hidden = bedtimeLocked || planning;
       // Zachowujemy formularz przy identycznym odczycie danych.
       if (html !== lastHTML || switched) {
         const scroll = main.querySelector('.sheet') || main;
@@ -1560,7 +2459,8 @@
         }
       }
       // Wpisanie litery nie zastępuje formularza ani nie przesuwa kursora.
-      if (tab === 3 && !edit && !locked && !bedtimeLocked) {
+      if (planning) fillPlan();
+      if (tab === 3 && !edit && !locked && !bedtimeLocked && !planning) {
         for (const input of main.querySelectorAll('[data-celibat-label]')) {
           const value = cfg.celibatEtykiety[input.dataset.celibatLabel] || '';
           if (input.value !== value) input.value = value;
@@ -1733,11 +2633,14 @@
       if (bedtimeLocked) {
         if ('bedtime' in data) saveSleep(today, 'spanie', new Date().toISOString());
         else if ('hygienePoint' in data) toggleHygiene(today, data.hygienePoint);
+        else if ('goal' in data) handleGoal(data);
         else if ('bedtimeSnooze' in data && !day(today).drzemkaSnu) {
           const path = dayPath(today);
           change(path, {drzemkaSnu: new Date().toISOString()}, true);
           flush(path);
         }
+      } else if (draft && !locked) {
+        if ('plan' in data) handlePlan(data);
       } else if ('tab' in data) {
         tab = Number(data.tab);
         render();
@@ -1758,6 +2661,14 @@
       } else if (ready()) {
         const field = button.closest('article')?.dataset.field;
         if (field) handleCard(button, field);
+        else if ('goal' in data) handleGoal(data);
+        else if ('weekGoal' in data) handleWeekGoal(data);
+        else if ('openPlan' in data) {
+          openPlan(data.openPlan, true);
+          render();
+        }
+        else if ('askGoals' in data) change(configPath, {pytanieOCele: !cfg.pytanieOCele}, true);
+        else if ('bridgeOff' in data) disconnectBridge();
         else if ('enableBadge' in data) enableBadge();
         else if ('resetCelibat' in data) change(configPath, {celibatEtykiety: {}}, true);
         else if ('dismissWeek' in data) change(configPath, {podsumowanieTygodnia: today}, true);
@@ -1789,7 +2700,14 @@
         if (!ready() || !celibatLevels.includes(level)) return;
         change(configPath, {celibatEtykiety: {...cfg.celibatEtykiety, [level]: event.target.value}}, true);
       });
+      app.addEventListener('input', planInput);
       app.addEventListener('submit', submitHygieneSetting);
+      app.addEventListener('submit', submitBridge);
+      // Klawiatura ekranowa zasłania dół strony. Dodatkowy odstęp pozwala przewinąć do przycisków.
+      window.visualViewport?.addEventListener('resize', () => {
+        const hidden = Math.max(0, innerHeight - visualViewport.height * visualViewport.scale);
+        app.style.setProperty('--keyboard', `${Math.round(hidden)}px`);
+      });
       restoreDialog.addEventListener('close', finishRestore);
       app.addEventListener('change', event => {
         if (event.target.matches('[data-backup-file]')) loadBackupFile(event.target);

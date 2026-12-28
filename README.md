@@ -6,6 +6,18 @@ Szybki check-in mieści się w krótkich wierszach. Zaznaczasz tylko to, co się
 
 Na iPhonie z iOS 16.4 lub nowszym otwórz aplikację z ekranu początkowego i wybierz Ustawienia > Licznik na ikonie > Włącz licznik. Zgoda na powiadomienia służy wyłącznie do wyświetlania liczby pozostałych kart. Po zapisaniu pójścia spać licznik pokazuje plan na jutro rano.
 
+## Cele dnia i tygodnia
+
+Raz dziennie, zaraz po pytaniu o nawyki i między 4:00 a 17:00, aplikacja pyta „Co dziś chcesz zrobić?”. Mówisz mikrofonem z klawiatury albo przez Wispr Flow, sprawdzasz propozycje i stukasz „Zapisz cele”. Możesz też wpisać cele ręcznie albo wybrać „Pomiń dziś”. Pytanie wyłączysz w Ustawieniach. Limit to 3 cele na dzień i 3 na tydzień. Cel dnia może być krokiem do celu tygodnia.
+
+Wieczorem ekran „Czas spać” pyta, jak poszło. Seria liczy dni rozliczone, niezależnie od wyniku. Dwa dni w tygodniu bez rozliczenia zużywają zapas i nie przerywają serii.
+
+Tekst na cele zamienia Claude przez usługę na Macu. Jej adres i hasło podajesz w Ustawieniach > Claude na Macu. Adres musi zaczynać się od `https://` (do testów wystarczy `http://localhost` lub `http://127.0.0.1`). Na Maca trafia podyktowany tekst i lista bieżących celów. Adres i hasło nie wchodzą do kopii zapasowej. Bez usługi, bez sieci albo po błędzie aplikacja sama dzieli tekst po zdaniach i przecinkach i pisze o tym na ekranie.
+
+Usługa odpowiada na `GET /zdrowie` i `POST /cele`, z nagłówkiem `Authorization: Bearer <hasło w base64url bez znaków =>`. Musi zezwalać w CORS na nagłówki `Authorization` i `Content-Type` oraz udostępniać `Retry-After`.
+
+## Nawyki
+
 Przerwy w pracy liczą się od poniedziałku do czwartku (8 dziennie). Przerwa to co najmniej 5 min stania przy biurku, spacer poza biurkiem albo Rozrusznik Poranny. Wagę wystarczy zapisać raz w tygodniu.
 
 Celibat - cztery poziomy odpowiedzi, nazwy do ustawienia w telefonie.
