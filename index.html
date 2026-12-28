@@ -1877,11 +1877,24 @@
       return item.id;
     }
     const inDraft = id => [...draft.cele, ...draft.tygodniowe].some(goal => goal.id === id);
-    // Do szkicu trafiają cele już zapisane i przeniesione z wczoraj. Lista znanych chroni przed powtórzeniem.
+    // Przeniesiony cel czeka tydzień, więc dzień bez planowania go nie gubi. Liczy się tylko jego najnowszy zapis.
+    function carriedGoals(skip = []) {
+      const seen = new Set([...skip, ...weekGoals(shift(today, -7)).cele.map(goal => goal.id)]);
+      const found = [];
+      for (const i of range(7)) {
+        const id = shift(today, -1 - i);
+        for (const goal of dayGoals(id).cele) {
+          if (seen.has(goal.id)) continue;
+          seen.add(goal.id);
+          if (goal.decyzja === 'przenies') found.push({id, goal});
+        }
+      }
+      return found;
+    }
+    // Do szkicu trafiają cele już zapisane i przeniesione z poprzednich dni. Lista znanych chroni przed powtórzeniem.
     function syncDraft() {
       const saved = dayGoals(today).cele, weekly = weekGoals(today).cele;
-      const own = new Set([...saved, ...weekly].map(goal => goal.id));
-      const carried = dayGoals(shift(today, -1)).cele.filter(goal => goal.decyzja === 'przenies' && !own.has(goal.id));
+      const carried = carriedGoals([...saved, ...weekly].map(goal => goal.id)).map(({goal}) => goal);
       let changed = false;
       for (const [list, goals] of [[draft.tygodniowe, weekly], [draft.cele, saved], [draft.cele, carried]]) {
         for (const {id, tekst, pora, tydzien, razy} of goals) {
@@ -2087,7 +2100,7 @@
       }
     }
     function savePlan() {
-      const start = monday(today), yesterday = shift(today, -1);
+      const start = monday(today);
       const savedDay = dayGoals(today), savedWeek = weekGoals(today);
       const saved = new Map([...savedDay.cele, ...savedWeek.cele].map(goal => [goal.id, goal]));
       const chosen = list => list.filter(goal => goal.wybrany && cleanText(goal.tekst));
@@ -2118,14 +2131,15 @@
         })),
         pominiete: !daily.length
       }]);
-      // Usunięty cel tygodnia znika z powiązań, a usunięty cel z wczoraj nie wraca przy następnym otwarciu.
+      // Usunięty cel tygodnia znika z powiązań, a usunięty przeniesiony cel nie wraca przy następnym otwarciu.
       const removed = savedWeek.cele.filter(goal => !weekIds.has(goal.id)).map(goal => goal.id);
-      for (const id of new Set([...week(today), yesterday])) {
+      const dropped = carriedGoals().filter(({goal}) => draft.znane.includes(goal.id) && !inDraft(goal.id));
+      for (const id of new Set([...week(today), ...dropped.map(item => item.id)])) {
         if (id === today) continue;
         const {cele} = dayGoals(id);
         const next = cele.map(goal => ({
           ...goal, tydzien: monday(id) === start && removed.includes(goal.tydzien) ? null : goal.tydzien,
-          decyzja: id === yesterday && goal.decyzja === 'przenies' && draft.znane.includes(goal.id) && !inDraft(goal.id) ? 'odpusc' : goal.decyzja
+          decyzja: dropped.some(item => item.id === id && item.goal.id === goal.id) ? 'odpusc' : goal.decyzja
         }));
         if (JSON.stringify(next) !== JSON.stringify(cele)) writes.push([goalDayPath(id), {cele: next}]);
       }
