@@ -36,8 +36,24 @@
       --soft: light-dark(#ecf5f8, #204653);
       --muted: light-dark(#48616d, #b5cdd6);
       --line: light-dark(#cfdee4, #345865);
+      --edge: light-dark(#7a929d, #7f9ca8);
+      --good: light-dark(#0b6b45, #6fe0ae);
+      --good-soft: light-dark(#d3f5e3, #14493a);
+      --warn: light-dark(#7a4300, #ffc370);
+      --warn-soft: light-dark(#ffedc9, #4b3712);
+      --bad: light-dark(#a3152f, #ff9dac);
+      --bad-soft: light-dark(#ffe0e2, #55222f);
+      --hue: var(--fg);
+      --hue-on: var(--paper);
+      --hue-soft: var(--soft);
       --display: "Space Grotesk", system-ui, sans-serif;
     }
+    /* Każda sekcja ma swój kolor. Róż zostaje dla głównego przycisku na ekranie. */
+    .hue-cele { --hue: light-dark(#b8104f, #ff8ab8); --hue-on: light-dark(#fff, #3d0119); --hue-soft: light-dark(#ffe6ef, #4f2440) }
+    .hue-sen { --hue: light-dark(#5742c2, #b3a6ff); --hue-on: light-dark(#fff, #170f40); --hue-soft: light-dark(#ebe8fc, #2f3164) }
+    .hue-tydzien { --hue: light-dark(#a04207, #ffb27a); --hue-on: light-dark(#fff, #361500); --hue-soft: light-dark(#ffeadd, #4b3226) }
+    .hue-zdrowie { --hue: light-dark(#0a5fae, #82c4ff); --hue-on: light-dark(#fff, #02213f); --hue-soft: light-dark(#e0effd, #17426a) }
+    .hue-praca { --hue: light-dark(#0b6a63, #62d8cb); --hue-on: light-dark(#fff, #022b27); --hue-soft: light-dark(#d9f3ef, #154c4c) }
     html[data-theme="dark"] { color-scheme: dark }
     html[data-theme="light"] { color-scheme: light }
     * { box-sizing: border-box }
@@ -92,7 +108,7 @@
       color: var(--fg);
     }
     dialog::backdrop { background: #00151dc9 }
-    #app.lock { background: var(--ink); color: white }
+    #app.lock { color-scheme: dark; background: var(--ink); color: white }
     main {
       flex: 1;
       min-height: 0;
@@ -163,6 +179,11 @@
     }
     .lock h2 small, .lock .completed { color: #b5cdd6 }
     .week .inactive { color: var(--muted) }
+    .hue-title::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 4px; background: var(--hue) }
+    .chip { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 11px; background: var(--hue-soft); color: var(--hue) }
+    .done-tag, .tag { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px 3px 6px; border-radius: 99px; font: 600 12px/1.2 Inter, system-ui, sans-serif; white-space: nowrap }
+    .done-tag { padding-inline: 8px; background: var(--good-soft); color: var(--good) }
+    .tag { padding-inline: 8px; background: var(--hue-soft); color: var(--hue) }
     .quick { padding-block: 6px }
     .quick h1 { font-size: 23px; margin: 4px 0 8px }
     .quick .summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; font-size: 12px; padding: 5px 9px; margin-bottom: 5px }
@@ -178,33 +199,48 @@
     .quick #validation:empty { display: none }
     .quick p.hint { margin: 0 0 6px; color: #b5cdd6; font-size: 13px }
     .quick article .hint { flex-basis: 100%; color: inherit; font-size: 12px }
-    .quick article.checked { background: #cfdee4; color: #48616d }
-    .quick .checked .primary { background: var(--soft); color: inherit }
-    .risk { border-radius: 12px; color: #663b08; background: #ffedc9; margin-bottom: 8px; padding: 7px 10px; font-size: 13px }
+    .quick article .chip { margin-right: 4px; width: 28px; height: 28px; border-radius: 9px }
+    .quick article.checked .chip { background: var(--good); color: var(--paper) }
+    .quick .hue-title::before { width: 9px; height: 9px; margin-right: 6px; border-radius: 3px }
+    .risk { border-radius: 12px; color: var(--warn); background: var(--warn-soft); margin-bottom: 8px; padding: 7px 10px; font-size: 13px }
     .quick .risk { font-size: 12px; padding: 4px 8px; margin-bottom: 4px }
     .recap { margin-bottom: 12px }
     .recap .row { padding-block: 3px }
     .streak { gap: 3px; font: 700 16px var(--display) }
-    .streak svg { color: var(--pink) }
+    .streak { color: var(--muted) }
+    .streak.alive { color: var(--fg) }
+    .streak.alive svg { color: light-dark(#c25700, #ffab52) }
     .title { flex: 1 }
     .meter { display: flex; gap: 3px; margin: 10px 0 12px }
     .meter i { flex: 1; background: var(--line); height: 6px; border-radius: 6px }
-    .meter .on { background: var(--pink) }
+    .meter .on { background: var(--hue) }
     .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
     .actions button { flex: 1; padding-inline: 5px }
     .step { font: 700 19px var(--display) }
-    .actions [aria-pressed=true], .primary { color: var(--ink); background: var(--pink) }
+    .primary { color: var(--ink); background: var(--pink) }
+    .add { color: var(--hue); background: var(--hue-soft) }
+    /* Niewybrana odpowiedź to sama ramka. Wypełnienie i ptaszek znaczą „zaznaczone”. */
+    button[aria-pressed=false] { color: var(--fg); background: transparent; box-shadow: inset 0 0 0 1.5px var(--edge) }
+    button[aria-pressed=true] { color: var(--hue-on); background: var(--hue) }
+    button[aria-pressed=true]:disabled { opacity: 1 }
     [data-field=celibat] .actions {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       width: 100%;
       align-items: stretch;
     }
-    .actions [data-celibat] { flex-direction: column; overflow-wrap: anywhere; background: var(--soft); color: var(--fg) }
+    .actions [data-celibat] { flex-direction: column; overflow-wrap: anywhere }
+    [data-celibat] span { display: inline-flex; align-items: center; gap: 5px }
+    [data-goal-state][aria-pressed=true] { color: var(--paper); background: var(--good) }
+    [data-goal-state=czesciowo][aria-pressed=true] { background: var(--warn) }
+    [data-goal-state=nie][aria-pressed=true] { background: var(--fg) }
+    select[data-hour] { min-height: 44px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 14px }
+    .undo-water { flex: 1 0 100% !important; min-height: 44px; padding-block: 4px; background: none; color: var(--muted); font-size: 13px; text-decoration: underline }
     .actions [data-celibat=null] { grid-column: 1 / -1 }
-    .actions [data-celibat][aria-pressed=true] { box-shadow: inset 0 0 0 2px currentColor }
     .actions [data-celibat] small { color: inherit }
-    .limit { display: block; overflow-wrap: anywhere }
+    .limit { display: block; margin: 4px 0 12px; overflow-wrap: anywhere }
+    [data-field] > .row + .row { margin-top: 8px }
+    ::placeholder { color: var(--muted); opacity: 1 }
     .undo-answer {
       padding-inline: 0;
       background: none;
@@ -224,9 +260,12 @@
       font-size: 14px;
       font-weight: 600;
     }
-    .summary { background: #ffdfdf; color: #96162a }
-    .summary span { display: block; font-size: 12px; font-weight: 500; margin-top: 2px }
-    .success { background: #c9f8df; color: #075139 }
+    .summary, .status:not(.success) { padding: 0 2px; font-weight: 500 }
+    .summary { color: var(--muted) }
+    .summary.missed strong { color: var(--warn) }
+    .summary span { display: block; font-size: 13px; margin-top: 2px }
+    .status:not(.success) { margin-bottom: 6px }
+    .success { background: var(--good-soft); color: var(--good) }
     .later { background: transparent; color: white; border: 1px solid #72919d }
     .finish { width: 100%; font: 700 17px var(--display); min-height: 52px }
     .finish:disabled { opacity: 1; background: #244553; color: #d7e9ef }
@@ -240,27 +279,32 @@
     .week { display: grid; grid-template-columns: 44px repeat(7,minmax(44px,1fr)); min-width: 352px }
     .week button { padding: 0; border: 2px solid var(--paper); font: 700 13px var(--display); flex-direction: column; gap: 0 }
     .week .today { box-shadow: inset 0 0 0 2px var(--pink) }
-    .week .lapse, .actions button.lapse { background: #ffdfdf; color: #96162a }
-    .week .allowed { background: #ffedc9; color: #663b08 }
-    .week .clean, .actions button.clean { background: #c9f8df; color: #075139 }
+    .week > div:not(.symbol) { display: contents }
+    .week .symbol { color: var(--hue) }
+    .week .full { background: var(--hue); color: var(--hue-on) }
+    .week .part { background: var(--hue-soft); color: var(--hue) }
+    .week .lapse { background: var(--bad-soft); color: var(--bad) }
+    .week .allowed { background: var(--warn-soft); color: var(--warn) }
+    .week .clean { background: var(--good-soft); color: var(--good) }
+    .actions .lapse { background: var(--bad) !important; color: var(--paper) !important }
+    .actions .allowed { background: var(--warn) !important; color: var(--paper) !important }
+    .actions .clean { background: var(--good) !important; color: var(--paper) !important }
     .sleep-actions input { min-width: 100px }
     .sleep-state { display: inline-block; padding: 3px 7px; border-radius: 6px }
-    .sleep-good { background: #c9f8df; color: #075139 }
-    .sleep-late { background: #ffdfdf; color: #96162a }
-    .week :is([data-target=pobudka], [data-target=spanie], [data-target=higiena]) { font-size: 11px }
+    .sleep-good { background: var(--good-soft); color: var(--good) }
+    .sleep-late { background: var(--bad-soft); color: var(--bad) }
+    .week :is([data-target=pobudka], [data-target=spanie]) { font-size: 11px }
     .hygiene-list { display: grid; gap: 6px }
     .hygiene-list button { justify-content: space-between; text-align: left; overflow-wrap: anywhere }
-    .hygiene-list button[aria-pressed=true] { color: var(--ink); background: var(--pink) }
     .hygiene-box { display: grid; place-items: center; flex: 0 0 20px; height: 20px; border: 1px solid; border-radius: 5px }
-    .hygiene-setting { display: flex; flex-wrap: wrap; gap: 6px }
-    .hygiene-setting input { flex: 1 1 160px }
-    .bedtime .hygiene-list button { color: var(--fg); background: var(--paper) }
-    .bedtime .hygiene-list button[aria-pressed=true] { color: var(--ink); background: var(--pink) }
+    /* Listy do odhaczania: kolor ma kratka, wiersz tylko lekkie tło. */
+    :is(.hygiene-list button, .goal)[aria-pressed=true] { color: var(--fg); background: var(--hue-soft) }
+    :is(.hygiene-list button, .goal)[aria-pressed=true] .hygiene-box { border-color: var(--hue); background: var(--hue); color: var(--hue-on) }
     .bedtime-warning { color: #ff9aab }
     .sleep-chart { display: grid; gap: 6px }
     .night-row { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: center; gap: 6px }
     .night-track { position: relative; height: 24px; border-radius: 6px; background: var(--soft); overflow: hidden }
-    .night-bar { position: absolute; inset-block: 4px; background: var(--pink); border-radius: 4px }
+    .night-bar { position: absolute; inset-block: 4px; background: var(--hue); border-radius: 4px }
     .night-goal { position: absolute; inset-block: 0; width: 2px; background: var(--fg); transform: translateX(-50%) }
     .night-axis { margin-left: 30px }
     .sleep-averages { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 0 }
@@ -288,8 +332,6 @@
     .goal .title, .goal-answer h3, .week-goal h3, .goal-result span, .plan h3 { min-width: 0; overflow-wrap: anywhere }
     .goal .title small { display: block; margin-top: 2px; font-weight: 500 }
     .goal-time { max-width: 40%; text-align: right; overflow-wrap: anywhere }
-    .goal[aria-pressed=true] { color: var(--ink); background: var(--pink) }
-    .goal[aria-pressed=true] small { color: inherit }
     .week-goal + .week-goal { border-top: 1px solid var(--line); padding-top: 12px }
     .week-goal .actions { margin-top: 8px }
     .week-goal .actions small { flex: 1; text-align: center }
@@ -323,14 +365,37 @@
     .plan input::placeholder, [data-bridge] input::placeholder { color: var(--muted); opacity: 1 }
     .plan label { font-size: 13px; color: var(--muted) }
     .plan :is(input, select, label textarea) { margin-top: 4px; color: var(--fg) }
-    .plan select {
+    :is(.plan select, select[data-hour]) {
       appearance: none;
       padding-right: 32px;
       text-overflow: ellipsis;
       background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2306222e' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;
     }
+    @media (prefers-color-scheme: dark) {
+      select[data-hour] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23cfe3ea' stroke-width='2'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") }
+    }
     .plan-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); align-items: end; gap: 8px }
     .plan .unchosen { outline: 2px dashed #72919d; outline-offset: -2px }
+    .now { margin: 10px 0 4px; padding-left: 20px; font-weight: 600 }
+    .now li + li { margin-top: 4px }
+    .now li, .gone span, .said p { overflow-wrap: anywhere }
+    .bridge-line { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #b5cdd6 }
+    .bridge-line.ok { color: var(--good) }
+    .bridge-line.blad { color: var(--warn) }
+    .gone { padding: 12px 14px; border: 1px solid #72919d; border-radius: 15px }
+    .gone .row { margin-top: 8px }
+    .gone .row > span { flex: 1; text-decoration: line-through; color: #b5cdd6 }
+    .said article { margin-top: 8px }
+    .said p { margin: 0 }
+    summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600 }
+    summary::before { content: "+"; width: 18px; font: 700 20px var(--display) }
+    [open] > summary::before { content: "-" }
+    summary::-webkit-details-marker { display: none }
+    .bridge { display: flex; align-items: center; gap: 12px }
+    .bridge .chip { width: 48px; height: 48px; border-radius: 15px; background: var(--soft); color: var(--muted) }
+    .bridge.ok .chip { background: var(--good-soft); color: var(--good) }
+    .bridge.blad .chip { background: var(--warn-soft); color: var(--warn) }
+    .bridge small { display: block; margin-top: 3px }
     @media (max-width: 384px) {
       .wrap { padding-inline: 10px }
       article, .panel { padding: 13px }
@@ -383,27 +448,30 @@
       3: {name: 'Ustawienia', icon: 'settings'}
     };
     const sections = [
-      {title: 'Rano', note: 'sen', items: [
+      {title: 'Rano', note: 'sen', hue: 'sen', items: [
         ['pobudka', 'Pobudka', 1],
         ['spanie', 'Pójście spać', 1],
         ['higiena', 'Higiena snu', 1]
       ]},
-      {title: 'Weekly', items: [
+      {title: 'Weekly', hue: 'tydzien', items: [
         ['pamietnik', 'Pamiętnik', 1, true],
         ['waga', 'Waga', 1, true]
       ]},
-      {title: 'Zdrowie', items: [
-        ['woda', 'Woda', 10],
+      {title: 'Zdrowie', hue: 'zdrowie', items: [
+        ['woda', 'Woda', 2000],
         ['posilki', 'Posiłki', 3],
-        ['suplementy', 'Suplementy', 3],
+        ['suplementy', 'Suplementy', 2],
         ['celibat', 'Celibat', 1]
       ]},
-      {title: 'Higiena pracy', items: [
+      {title: 'Higiena pracy', hue: 'praca', items: [
         ['wstawanie', 'Przerwy w pracy', 8],
         ['rozciaganie', 'Rozciąganie', 3, true]
       ]}
     ];
     const habits = sections.flatMap(section => section.items);
+    const hues = Object.fromEntries(sections.flatMap(({hue, items}) => items.map(([field]) => [field, 'hue-' + hue])));
+    // Wpisy wody sprzed wersji 11 to szklanki po 250 ml. Zostają w polu `woda`, nowe trafiają do `wodaMl`.
+    const glass = 250, waterSteps = [200, 250, 300], hygieneName = 'Higiena snu zachowana';
     const breakNote = 'Co najmniej 5 min stania przy biurku, spacer poza biurkiem albo Rozrusznik Poranny';
     const sleepFields = {
       pobudka: {nowLabel: 'Wstałem teraz', goal: 'celPobudki'},
@@ -432,7 +500,12 @@
       history: 'M4 20V10h3v10Z M11 20V4h3v16Z M18 20v-7h3v7Z',
       settings: 'M3 7h4m4 0h10M3 17h10m4 0h4 M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
       prev: 'M15 5l-7 7 7 7',
-      next: 'M9 5l7 7-7 7'
+      next: 'M9 5l7 7-7 7',
+      mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z M5 11a7 7 0 0 0 14 0 M12 18v3',
+      macOk: 'M6 4h12q1 0 1 1v10H5V5q0-1 1-1Z M2 19h20 M9 9.5l2 2 4-4',
+      macBad: 'M6 4h12q1 0 1 1v10H5V5q0-1 1-1Z M2 19h20 M10 7.5l4 4m0-4-4 4',
+      macWait: 'M6 4h12q1 0 1 1v10H5V5q0-1 1-1Z M2 19h20 M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01',
+      macOff: 'M6 4h12q1 0 1 1v10H5V5q0-1 1-1Z M2 19h20'
     };
     function icon(name, size = 22) {
       return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -476,7 +549,7 @@
       'Bez jedzenia 2 h przed snem'
     ];
     const empty = dzien => ({
-      dzien, woda: 0, wstawanie: 0, posilki: 0, tabletki: false, bialko: false,
+      dzien, woda: 0, wodaMl: [], wstawanie: 0, posilki: 0, tabletki: false, bialko: false,
       kolagen: false, rozciaganie: 0, pamietnik: 0, waga: null, celibat: null, checkins: [], drzemki: [],
       pobudka: null, spanie: null, drzemkaSnu: null, higiena: null
     });
@@ -489,13 +562,15 @@
       return celibatLevels.includes(value) ? value : null;
     }
     function celibatLabel(level) {
-      return level === null ? 'Brak odpowiedzi' : escapeHTML(cfg.celibatEtykiety[level]?.trim() || celibatLabels[level]);
+      return level === null ? 'Brak odpowiedzi' : celibatLabels[level];
     }
     const isHygiene = value => value === null || (isObject(value) &&
       Object.values(value).every(item => typeof item === 'boolean'));
     const isHygieneList = value => Array.isArray(value) &&
       value.every(item => typeof item === 'string' && item.trim() !== '') &&
       new Set(value).size === value.length;
+    const isWater = value => Array.isArray(value) && value.length <= 200 &&
+      value.every(ml => Number.isInteger(ml) && ml > 0 && ml <= 5000);
     const isSummaryDate = value => value === null || (typeof value === 'string' &&
       /^\d{4}-\d\d-\d\d$/.test(value) && key(dateOf(value)) === value && monday(value) === value);
     const isClock = value => typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -528,7 +603,8 @@
       return `${Math.floor(rounded/60)} h ${rounded%60} min`;
     }
     // Cele dnia i tygodnia. Uszkodzony wpis czytamy tolerancyjnie, kopię sprawdzamy ściśle.
-    const goalLimit = 3, goalTextLimit = 120, goalTimeLimit = 40, weeklyReserve = 2;
+    // Limit dotyczy celów do zrobienia. Zrobione zostają w dniu, więc zapis mieści ich więcej.
+    const goalLimit = 3, goalCap = 10, goalTextLimit = 120, goalTimeLimit = 40, weeklyReserve = 2;
     const goalStates = {zrobione: 'Zrobione', czesciowo: 'Częściowo', nie: 'Nie'};
     const goalDecisions = {przenies: 'Przenieś na jutro', odpusc: 'Odpuść'};
     const weekGoalStates = ['zrobione', 'odpuszczone'];
@@ -555,7 +631,7 @@
       const data = isObject(value) ? value : {};
       const seen = new Set();
       for (const [index, goal] of (Array.isArray(data.cele) ? data.cele : []).entries()) {
-        if (result.cele.length === goalLimit) break;
+        if (result.cele.length === goalCap) break;
         if (!isObject(goal) || typeof goal.tekst !== 'string' || !cleanText(goal.tekst)) continue;
         const id = isGoalId(goal.id) && !seen.has(goal.id) ? goal.id : 'naprawiony-' + index;
         seen.add(id);
@@ -589,7 +665,7 @@
       const {zmieniono, ...rest} = data;
       if (Object.hasOwn(data, 'zmieniono') && !isTimestamp(zmieniono)) return false;
       if (!sameKeys(rest, Object.keys(base)) || (daily ? data.dzien !== base.dzien : data.tydzien !== base.tydzien) ||
-          typeof data.pominiete !== 'boolean' || !Array.isArray(data.cele) || data.cele.length > goalLimit) return false;
+          typeof data.pominiete !== 'boolean' || !Array.isArray(data.cele) || data.cele.length > goalCap) return false;
       return data.cele.every(goal => isObject(goal) && isGoalId(goal.id) && isGoalText(goal.tekst, goalTextLimit) &&
         (daily ? sameKeys(goal, ['id','tekst','pora','tydzien','stan','decyzja']) &&
           (goal.pora === null || isGoalText(goal.pora, goalTimeLimit)) &&
@@ -630,8 +706,9 @@
       return data;
     }
     const day = id => local(dayPath(id));
-    const hygienePoints = () => cfg.higienaPunkty.length ? cfg.higienaPunkty : ['Higiena snu zachowana'];
-    const hygieneCount = row => hygienePoints().filter(point => row.higiena?.[point] === true).length;
+    // Dawna lista punktów z Ustawień służy już tylko do odczytu starych dni.
+    const hygieneDone = row => row.higiena?.[hygieneName] === true ||
+      (cfg.higienaPunkty.length > 0 && cfg.higienaPunkty.every(point => row.higiena?.[point] === true));
     function ids() {
       return [...new Set([...remote.keys(), ...queues.keys()])]
         .filter(p => p.startsWith('days/')).map(p => p.slice(5)).filter(id => id <= today).sort();
@@ -715,6 +792,7 @@
           for (const field of ['woda','wstawanie','posilki','rozciaganie','pamietnik']) {
             if (!Number.isSafeInteger(row[field]) || row[field] < 0) row[field] = 0;
           }
+          if (!isWater(row.wodaMl)) row.wodaMl = [];
           if (!Number.isFinite(row.waga)) row.waga = null;
           row.celibat = normalizeCelibat(row.celibat);
           for (const field of [...sleepKeys, 'drzemkaSnu']) {
@@ -771,11 +849,12 @@
     }
     function total(row, field) {
       if (field === 'suplementy') return Object.keys(supplements).filter(k => row[k]).length;
+      if (field === 'woda') return row.wodaMl.reduce((sum, ml) => sum + ml, row.woda * glass);
       if (field === 'waga') return Number(row.waga !== null);
       if (field === 'celibat') return Number(row.celibat === 'czysto' ||
         (row.celibat === 'raz' && !limitUsedBefore(row.dzien)));
       if (Object.hasOwn(sleepFields, field)) return Number(onTime(row, field));
-      if (field === 'higiena') return Number(hygieneCount(row) === hygienePoints().length);
+      if (field === 'higiena') return Number(hygieneDone(row));
       return row[field];
     }
     function scheduled(field, id) {
@@ -975,7 +1054,7 @@
     }
 
     // Adres i hasło do Maca leżą poza bazą i kopią zapasową.
-    const bridgeKey = 'nawyki:most', draftKey = 'nawyki:szkic';
+    const bridgeKey = 'nawyki:most', draftKey = 'nawyki:szkic', saidKey = 'nawyki:teksty';
     function readStored(name) {
       try { return JSON.parse(localStorage.getItem(name)); } catch { return null; }
     }
@@ -1037,21 +1116,57 @@
       return 'Claude na Macu nie dał odpowiedzi.';
     }
     // Odpowiedź usługi jest niezaufana. Jedno błędne pole odrzuca całość.
-    function readProposal(data, known) {
+    // `obecny` i `usuniete` wskazują pozycje na wysłanych listach obecnych celów.
+    function readProposal(data, days, weeks) {
       const isList = value => Array.isArray(value) && value.length <= 40;
       const isText = value => typeof value === 'string' && cleanText(value) !== '' && value.length <= 4000;
+      const isIndex = (value, size) => Number.isInteger(value) && value >= 0 && value < size;
+      const isCurrent = (list, size) => {
+        const used = list.map(goal => goal.obecny ?? null).filter(index => index !== null);
+        return used.every(index => isIndex(index, size)) && new Set(used).size === used.length;
+      };
       if (!isObject(data) || !isList(data.dzien) || !isList(data.tydzien) || !isList(data.pominiete)) return null;
       if (!data.pominiete.every(isText)) return null;
       if (!data.tydzien.every(goal => isObject(goal) && isText(goal.tekst) && isRepeat(goal.razy))) return null;
-      const size = known + data.tydzien.length;
       if (!data.dzien.every(goal => isObject(goal) && isText(goal.tekst) &&
           (goal.pora === null || isGoalText(goal.pora, goalTimeLimit)) &&
-          (goal.tydzien === null || (Number.isInteger(goal.tydzien) && goal.tydzien >= 0 && goal.tydzien < size)))) return null;
+          (goal.tydzien === null || isIndex(goal.tydzien, weeks + data.tydzien.length)))) return null;
+      if (!isCurrent(data.dzien, days) || !isCurrent(data.tydzien, weeks)) return null;
+      const removed = data.usuniete ?? {dzien: [], tydzien: []};
+      if (!isObject(removed) || !isList(removed.dzien) || !isList(removed.tydzien) ||
+          !removed.dzien.every(index => isIndex(index, days)) || !removed.tydzien.every(index => isIndex(index, weeks))) return null;
       return {
-        dzien: data.dzien.map(({tekst, pora, tydzien}) => ({tekst: cleanText(tekst), pora: pora && cleanText(pora), tydzien})),
-        tydzien: data.tydzien.map(({tekst, razy}) => ({tekst: cleanText(tekst), razy})),
+        dzien: data.dzien.map(({obecny, tekst, pora, tydzien}) =>
+          ({obecny: obecny ?? null, tekst: cleanText(tekst), pora: pora && cleanText(pora), tydzien})),
+        tydzien: data.tydzien.map(({obecny, tekst, razy}) => ({obecny: obecny ?? null, tekst: cleanText(tekst), razy})),
+        usuniete: {dzien: removed.dzien, tydzien: removed.tydzien},
         pominiete: data.pominiete.map(cleanText)
       };
+    }
+    // Stan połączenia z Makiem. Ustawienia i ekran dyktowania same go odświeżają.
+    let bridgeState = {stan: '', tekst: '', kiedy: 0, trwa: false}, bridgeCheck = 0;
+    const bridgeLooks = {
+      ok: ['macOk', 'Połączono'], sprawdzam: ['macWait', 'Sprawdzam połączenie...'],
+      blad: ['macBad', 'Brak połączenia'], brak: ['macOff', 'Niepodłączony']
+    };
+    function setBridge(stan, tekst = '', haslo = false) {
+      bridgeState = {stan, tekst, haslo, kiedy: Date.now(), trwa: false};
+    }
+    const bridgeResult = answer => bridgeAlive(answer) ? setBridge('ok') : setBridge('blad', bridgeProblem(answer), answer.status === 401);
+    async function checkBridge() {
+      const bridge = readBridge();
+      if (!bridge || document.hidden || planRequest || bridgeState.trwa || Date.now() - bridgeState.kiedy < 60000) return;
+      const check = ++bridgeCheck;
+      bridgeState.trwa = true;
+      const answer = await askBridge(bridge, '/zdrowie', 4000);
+      if (check !== bridgeCheck) return;
+      bridgeResult(answer);
+      render();
+    }
+    function bridgeView() {
+      const stan = bridgeState.stan || (readBridge() ? 'sprawdzam' : 'brak');
+      const [name, text] = bridgeLooks[stan];
+      return {stan, name, text: bridgeState.tekst || text};
     }
     function streaksAtRisk() {
       const result = [];
@@ -1062,8 +1177,8 @@
         const [n] = streak(habit);
         if (n < 2) continue;
         const left = goal - (weekly ? weeklyTotal(today, field) : total(day(today), field));
-        const verb = left === 1 ? 'został' : few(left) ? 'zostały' : 'zostało';
-        result.push(`${name} - seria ${seriesText(n, weekly)}, ${verb} ${left}${weekly ? ' w tym tygodniu' : ''}`);
+        const verb = field === 'woda' ? 'zostało' : left === 1 ? 'został' : few(left) ? 'zostały' : 'zostało';
+        result.push(`${name} - seria ${seriesText(n, weekly)}, ${verb} ${left}${field === 'woda' ? ' ml' : ''}${weekly ? ' w tym tygodniu' : ''}`);
       }
       return result;
     }
@@ -1237,32 +1352,31 @@
       wakeTimer = setTimeout(render, Math.min(...deadlines) - now + 30);
       return {needed, autoCheckin, canSnooze: snooze < hour && !overdue, sleeping: until > +now && snooze > last, until, bedtime};
     }
+    const agoText = minutes => minutes < 60 ? `${minutes} min temu` : minutes < 1440 ? `${Math.floor(minutes/60)} h temu` :
+      minutes < 2880 ? '1 dzień temu' : `${Math.floor(minutes/1440)} dni temu`;
     function summary() {
       const times = checks(today);
       const missed = slots(today).filter(t => t+3600000 <= +now && !answered(times,t)).length;
       let last = 0;
       for (const id of ids()) last = Math.max(last, ...checks(id));
-      return `<div class="summary">Dziś pominięte godziny: ${missed}
-        <span>Ostatni check-in: ${last ? Math.floor((now-last)/60000)+' min temu' : 'brak'}</span></div>`;
+      return `<div class="summary ${missed ? 'missed' : ''}"><div>Dziś pominięte godziny: <strong>${missed}</strong></div>
+        <span>Ostatni check-in: ${last ? agoText(Math.floor((now-last)/60000)) : 'brak'}</span></div>`;
     }
 
     function hygieneList(row, off) {
-      return `<div class="hygiene-list" role="group" aria-label="Punkty higieny snu">
-        ${hygienePoints().map((point, index) => {
-          const checked = row.higiena?.[point] === true;
-          return `<button type="button" data-hygiene-point="${index}" aria-pressed="${checked}" ${off}>
-            ${escapeHTML(point)}<span class="hygiene-box" aria-hidden="true">${checked ? icon('check',14) : ''}</span>
-          </button>`;
-        }).join('')}
-      </div>`;
+      const checked = hygieneDone(row);
+      return `<div class="hygiene-list"><button type="button" data-hygiene aria-pressed="${checked}" ${off}>
+        ${hygieneName}<span class="hygiene-box" aria-hidden="true">${checked ? icon('check',14) : ''}</span></button></div>`;
     }
 
+    const chip = (field, size = 20) => `<span class="chip">${icon(field, size)}</span>`;
+    const doneTag = `<span class="done-tag">${icon('check',14)}Zaliczone</span>`;
     function sleepCard(id, row, habit, off) {
       const [field, name] = habit;
       const [current, best] = streak(habit);
       let content;
       if (field === 'higiena') {
-        content = `<div class="number">${hygieneCount(row)}/${hygienePoints().length}</div>${hygieneList(row, off)}`;
+        content = hygieneList(row, off);
       } else {
         const {nowLabel, goal} = sleepFields[field];
         const value = row[field];
@@ -1271,19 +1385,19 @@
         content = `<div class="row">
           <div class="number">${clockOf(value)}</div>
           <small>Cel ${cfg[goal]}</small>
-          ${value ? `<small class="sleep-state ${timely ? 'sleep-good' : 'sleep-late'}">${timely ? 'Na czas' : 'Spóźnienie'}</small>` : ''}
+          ${value && !timely ? '<small class="sleep-state sleep-late">Spóźnienie</small>' : ''}
         </div>
         <div class="actions sleep-actions">
           <input type="time" data-sleep-time="${field}" aria-label="${name} - godzina"
             value="${value ? clockOf(value) : ''}" ${off}>
           ${edit ? `<button data-sleep-clear ${value ? off : 'disabled'}>Usuń godzinę</button>` :
-            `<button data-sleep-now ${off}>${nowLabel}</button>`}
+            `<button data-sleep-now class="add" ${off}>${nowLabel}</button>`}
         </div>
         ${field === 'spanie' ? `<small>Ostatnia noc: ${durationText(minutes)}</small>` : ''}`;
       }
       return `<article data-field="${field}" class="stack">
         <div class="row">
-          ${icon(field)}<h3 class="title">${name}</h3>
+          ${chip(field)}<h3 class="title">${name}</h3>${total(row, field) ? doneTag : ''}
         </div>
         ${content}
         <div class="row">
@@ -1300,28 +1414,35 @@
       const used = limitUsedBefore(row.dzien);
       const buttons = celibatLevels.map(level => {
         const warning = level === 'raz' && used;
-        const tone = level === 'czysto' ? 'clean' : level === 'raz' && !used ? '' : 'lapse';
-        return `<button data-celibat="${level}" class="${tone}" aria-pressed="${row.celibat === level}"
-          ${milderAnswer(row, level) ? 'disabled' : off}>${celibatLabel(level)}${warning ? '<small>przerwie serię</small>' : ''}</button>`;
+        const chosen = row.celibat === level;
+        const tone = level === 'czysto' ? 'clean' : level === 'raz' && !used ? 'allowed' : 'lapse';
+        // Kolor oceny dostaje tylko wybrana odpowiedź.
+        return `<button data-celibat="${level}" class="${chosen ? tone : ''}" aria-pressed="${chosen}"
+          ${milderAnswer(row, level) ? 'disabled' : off}><span>${chosen ? icon('check',15) : ''}${celibatLabel(level)}</span>${warning ? '<small>przerwie serię</small>' : ''}</button>`;
       }).join('');
       return buttons + (edit ? `<button data-celibat="null" aria-pressed="${row.celibat === null}" ${off}>${celibatLabel(null)}</button>` : '');
     }
 
+    const waterButtons = (off, unit = '') => waterSteps.map(ml =>
+      `<button class="add" data-water="${ml}" aria-label="Woda, dodaj ${ml} ml" ${off}>+${ml}${unit}</button>`).join('');
     function quickRow(id, row, [field, name, goal, weekly]) {
       const marked = confirmed.has(field);
       const value = weekly ? weeklyTotal(id, field) : total(row, field);
-      let state = `${weekly ? 'w tyg. ' : ''}${value}/${goal}`;
+      let state = field === 'woda' ? `${value} / ${goal} ml` : field === 'suplementy' ? `${value} z 3, wystarczą ${goal}` :
+        `${weekly ? 'w tyg. ' : ''}${value}/${goal}`;
       let controls, extra = '';
       if (field === 'pobudka') {
         state = clockOf(row.pobudka);
-        controls = `<button class="primary" data-sleep-now>${sleepFields.pobudka.nowLabel}</button>
+        controls = `<button class="add" data-sleep-now>${sleepFields.pobudka.nowLabel}</button>
           <button data-clock aria-label="Ustaw godzinę pobudki" aria-expanded="false" aria-controls="wake-time">${icon('clock',19)}</button>`;
         extra = `<input hidden id="wake-time" type="time" data-sleep-time="pobudka" aria-label="Godzina pobudki"
           value="${row.pobudka ? state : ''}">`;
       } else if (field === 'suplementy') {
         controls = Object.entries(supplements).map(([k, title]) =>
-          `<button data-toggle="${k}" aria-label="${title}" aria-pressed="${!!row[k]}">${title[0]}</button>`
+          `<button data-toggle="${k}" aria-label="${title}" aria-pressed="${!!row[k]}">${row[k] ? icon('check',14) : ''}${title}</button>`
         ).join('');
+      } else if (field === 'woda') {
+        controls = waterButtons('');
       } else if (field === 'waga') {
         controls = `<input id="weight" inputmode="decimal" autocomplete="off" aria-label="Waga w kilogramach"
           placeholder="${row.waga === null ? 'kg' : kg(row.waga)}"><button data-save>Zapisz</button>`;
@@ -1330,12 +1451,12 @@
         state = '';
         controls = celibatControls(row, '');
       } else {
-        controls = `<button class="primary" data-delta="1" aria-label="${name}, dodaj"
+        controls = `<button class="add" data-delta="1" aria-label="${name}, dodaj"
           ${field === 'posilki' && value >= goal ? 'disabled' : ''}>+1</button>`;
         if (field === 'wstawanie') extra = `<small class="hint">${breakNote}</small>`;
       }
       return `<article data-field="${field}" class="${marked ? 'checked' : ''}">
-        ${marked ? `<span aria-label="Potwierdzone" role="img">${icon('check',19)}</span>` : icon(field,19)}
+        ${marked ? `<span class="chip" aria-label="Potwierdzone" role="img">${icon('check',17)}</span>` : chip(field, 17)}
         <h3 class="title">${name}${state ? `<small>${state}</small>` : ''}</h3>
         <div class="actions">${controls}</div>${extra}</article>`;
     }
@@ -1343,10 +1464,10 @@
     function cards(id) {
       const row = day(id);
       const off = ready() ? '' : 'disabled';
-      const groups = sections.map(({title, note, items}) => {
+      const groups = sections.map(({title, note, hue, items}) => {
         const visible = items.filter(([field]) => locked ? visibleFields.has(field) : scheduled(field, id));
         if (!visible.length) return '';
-        return `<section class="stack"><h2>${title}${note ? ` <small>${note}</small>` : ''}</h2>
+        return `<section class="stack hue-${hue}"><h2 class="hue-title">${title}${note ? ` <small>${note}</small>` : ''}</h2>
           ${visible.map(card).join('')}</section>`;
       });
       const completed = locked ? habits.filter(([field]) => hourly(field, id) && !visibleFields.has(field))
@@ -1362,8 +1483,14 @@
         const [current, best] = streak(habit);
         const count = total(row, field);
         const value = weekly ? weeklyTotal(id, field) : count;
-        const detail = field === 'woda' ? `${count*250} ml` :
+        const reached = value >= goal;
+        const size = field === 'suplementy' ? Object.keys(supplements).length : goal;
+        const detail = field === 'woda' ? (reached ? 'wypite' : `zostało ${goal - value} ml`) :
+          field === 'suplementy' ? `wystarczą ${goal}` :
           field === 'waga' && count ? kg(row.waga)+' kg' : weekly ? 'w tygodniu' : 'dziennie';
+        // Woda ma pasek co 250 ml, bo cel jest w mililitrach.
+        const parts = field === 'woda' ? goal / glass : size;
+        const filled = field === 'woda' ? value / glass : value;
         let controls = '';
         if (field === 'suplementy') {
           controls = `<div class="options">${Object.entries(supplements).map(([k, title]) =>
@@ -1374,6 +1501,8 @@
             placeholder="${count ? kg(row.waga) : '82,4'}" ${off}> kg
             <button data-save ${off}>Zapisz</button>
             ${edit && count ? `<button data-remove ${off}>Usuń</button>` : ''}`;
+        } else if (field === 'woda') {
+          controls = `${waterButtons(off, ' ml')}<button class="undo-water" data-water="cofnij" ${count ? off : 'disabled'}>Cofnij ostatnie</button>`;
         } else if (celibat) {
           controls = celibatControls(row, off);
         } else if (weekly) {
@@ -1382,19 +1511,20 @@
             ${count ? icon('check',17) : ''}${text}</button>`;
         } else {
           controls = `<button class="step" data-delta="-1" aria-label="${name}, odejmij" ${count ? off : 'disabled'}>-1</button>
-            <button class="step primary" data-delta="1" aria-label="${name}, dodaj" ${field==='posilki' && count>=3 ? 'disabled' : off}>+1</button>`;
+            <button class="step add" data-delta="1" aria-label="${name}, dodaj" ${field==='posilki' && count>=3 ? 'disabled' : off}>+1</button>`;
         }
         return `<article data-field="${field}">
           <div class="row">
-            ${icon(field)}
+            ${chip(field)}
             <h3 class="title">${name}</h3>
-            ${celibat ? '' : `<span class="streak" aria-label="Bieżąca seria">${icon('flame',18)}${current}</span>`}
+            ${reached && (!celibat || row.celibat === 'czysto') ? doneTag : ''}
+            ${celibat ? '' : `<span class="streak ${current ? 'alive' : ''}" aria-label="Bieżąca seria">${icon('flame',18)}${current}</span>`}
           </div>
           ${celibat ? `<div class="row"><div class="number">${current} <span>${current === 1 ? 'dzień' : 'dni'}</span></div>
             <small>Rekord ${best} ${best === 1 ? 'dzień' : 'dni'}</small></div>
             <small class="limit">Limit ${celibatLabel('raz')}: ${row.celibat === 'raz' || limitUsedBefore(id) ? 'wykorzystany' : 'wolny'} w tym tygodniu</small>` :
-            `<div class="row"><div class="number">${value} <span>/ ${goal}</span></div><small>${detail}</small></div>`}
-          <div class="meter">${range(goal).map(i => `<i class="${i<value ? 'on' : ''}"></i>`).join('')}</div>
+            `<div class="row"><div class="number">${value} <span>/ ${size}${field === 'woda' ? ' ml' : ''}</span></div><small>${detail}</small></div>`}
+          ${celibat ? '' : `<div class="meter">${range(parts).map(i => `<i class="${i + 1 <= filled ? 'on' : ''}"></i>`).join('')}</div>`}
           <div class="actions">${controls}</div>
           ${celibat && !edit ? `<button class="undo-answer" data-celibat="null" ${row.celibat === null ? 'disabled' : off}>Cofnij dzisiejszą odpowiedź</button>` : ''}
           ${field === 'waga' ? '<small id="validation" role="status"></small>' : ''}
@@ -1444,7 +1574,7 @@
         const minute = Math.round(average)%1440;
         return `${pad(Math.floor(minute/60))}:${pad(minute%60)}`;
       };
-      return `<section class="panel stack"><h2>Sen w tym tygodniu</h2>
+      return `<section class="panel stack hue-sen"><h2>Sen w tym tygodniu</h2>
         <small>Noce według dnia pójścia spać. Linie celów: ${cfg.celSpania} i ${cfg.celPobudki}.</small>
         <div class="sleep-chart"><div class="row night-axis"><small>21:00</small><small>11:00</small></div>${rows}</div>
         <dl class="sleep-averages">
@@ -1472,12 +1602,9 @@
             return dateButton(id, value, name + ', ' + result, `data-target="${field}"`, tone);
           }
           if (field === 'higiena') {
-            const count = hygieneCount(row);
-            const size = hygienePoints().length;
-            const percent = count / size * 100;
-            const style = percent ? `background:linear-gradient(to top,var(--pink) ${percent}%,var(--soft) ${percent}%)` : '';
-            return dateButton(id, row.higiena ? `${count}/${size}` : '', `${name}, ${count} z ${size}`,
-              `data-target="${field}" style="${style}"`);
+            const done = hygieneDone(row);
+            return dateButton(id, done ? icon('check',18) : '', `${name}, ${done ? 'odhaczona' : 'bez odhaczenia'}`,
+              `data-target="${field}"`, done ? 'full' : '');
           }
           const count = total(row,field);
           if (field === 'celibat') {
@@ -1487,17 +1614,17 @@
             return dateButton(id, lapse ? icon('celibat',18) : count ? icon('check',18) : '',
               name + ', ' + result, `data-target="${field}"`, tone);
           }
-          const ratio = Math.min(1, count / (weekly ? 1 : goal));
-          const value = field === 'waga' && count ? kg(row.waga) : count || '';
-          const style = ratio ? `background:color-mix(in srgb,var(--pink) ${25+75*ratio}%,white);color:var(--ink)` : '';
-          return dateButton(id, value, name + ', ' + (value || 0), `data-target="${field}" style="${style}"`);
+          const tone = !count ? '' : count >= (weekly ? 1 : goal) ? 'full' : 'part';
+          const value = !count ? '' : field === 'waga' ? kg(row.waga) :
+            field === 'woda' ? String(Math.round(count / 10) / 100).replace('.', ',') : count;
+          return dateButton(id, value, `${name}, ${field === 'woda' ? count + ' ml' : value || 0}`, `data-target="${field}"`, tone);
         }).join('');
-        return `<div class="symbol" title="${name}">${icon(field,19)}</div>${cells}`;
+        return `<div class="${hues[field]}"><div class="symbol" title="${name}">${icon(field,19)}</div>${cells}</div>`;
       }).join('');
       const stats = habits.map(habit => {
         const [cur,best] = streak(habit);
-        const unit = habit[3] ? 'tyg.' : 'dni';
-        return `<span>${habit[1]}</span><strong>${cur} ${unit}</strong><strong>${best} ${unit}</strong>`;
+        const text = n => `${n} ${habit[3] ? 'tyg.' : n === 1 ? 'dzień' : 'dni'}`;
+        return `<span>${habit[1]}</span><strong>${text(cur)}</strong><strong>${text(best)}</strong>`;
       }).join('');
       function effectiveness(list) {
         let hits = 0, all = 0, count = 0;
@@ -1521,7 +1648,7 @@
             ${days.map((id,i) => dateButton(id, `${['Pn','Wt','Śr','Cz','Pt','So','Nd'][i]}<br>${Number(id.slice(-2))}`, 'Edytuj dzień', 'style="background:transparent"')).join('')}
             ${grid}
           </div></div>
-          <p class="note">Stuknij dzień lub wynik, żeby go poprawić. Mocniejszy kolor oznacza większy postęp.</p>
+          <p class="note">Stuknij dzień lub wynik, żeby go poprawić. Pełny kolor to zaliczony dzień, jasny - tylko część celu. Woda jest w litrach.</p>
         </section>
         ${goalHistory(days)}
         ${sleepWeek(days)}
@@ -1529,7 +1656,7 @@
           <div class="stats"><small>Nawyk</small><small>Bieżąca</small><small>Rekord</small>${stats}</div>
           <small>Trwający dzień lub tydzień bez wyniku nie przerywa serii.</small>
         </section>
-        <section class="panel stack"><h2>Waga - ostatnie 30 dni</h2><div id="chart"></div></section>
+        <section class="panel stack hue-tydzien"><h2>Waga - ostatnie 30 dni</h2><div id="chart"></div></section>
         <section class="panel stack"><h2>Skuteczność</h2>
           <div class="stats"><span>Dziś</span>${effectiveness([today])}<span>Ten tydzień</span>${effectiveness(week(today))}</div>
           <small>Godziny z odpowiedzią względem całego planu. Check-iny poza oknem liczą się tylko do liczby wpisów.</small>
@@ -1556,8 +1683,8 @@
       chart.innerHTML = `<svg width="100%" height="152" viewBox="0 0 ${w} 152" role="img" aria-label="Trend wagi w kilogramach">
         ${[low,(low+high)/2,high].map(v => `<text x="0" y="${y(v)+4}" fill="currentColor">${kg(v)}</text>
           <path d="M43 ${y(v)}H${w}" stroke="var(--line)"/>`).join('')}
-        <polyline stroke="var(--pink)" stroke-width="2.5" fill="none" points="${points.map(p => x(p)+','+y(p.value)).join(' ')}"/>
-        ${points.map(p => `<circle cx="${x(p)}" cy="${y(p.value)}" r="3.5" fill="var(--pink)"><title>${label(p.id)} - ${kg(p.value)} kg</title></circle>`).join('')}
+        <polyline stroke="var(--hue)" stroke-width="2.5" fill="none" points="${points.map(p => x(p)+','+y(p.value)).join(' ')}"/>
+        ${points.map(p => `<circle cx="${x(p)}" cy="${y(p.value)}" r="3.5" fill="var(--hue)"><title>${label(p.id)} - ${kg(p.value)} kg</title></circle>`).join('')}
         <text x="43" y="148" fill="currentColor">${label(shift(today,-29))}</text>
         <text x="${w}" y="148" fill="currentColor" text-anchor="end">${label(today)}</text>
       </svg><small>Ostatni pomiar - ${kg(values.at(-1))} kg, ${label(points.at(-1).id)}</small>`;
@@ -1587,27 +1714,6 @@
             <label>Cel pójścia spać<input type="time" data-sleep-goal="celSpania" value="${cfg.celSpania}" required ${off}></label>
           </div>
           <small>Na czas oznacza najwyżej 15 min po celu. Wieczorna blokada zaczyna się 30 min przed celem.</small>
-        </section>
-        <section class="panel stack">
-          <h2>Higiena snu</h2>
-          ${cfg.higienaPunkty.length ? '' : '<small>Bez punktów - jedno odhaczenie wieczorem</small>'}
-          ${cfg.higienaPunkty.map((point, index) => `<form class="hygiene-setting" data-hygiene-setting="${index}">
-            <input name="point" aria-label="Punkt ${index + 1}" value="${escapeHTML(point)}" required ${off}>
-            <button type="submit" ${off}>Zapisz</button>
-            <button type="button" data-hygiene-remove="${index}" ${off}>Usuń</button>
-          </form>`).join('')}
-          <form class="hygiene-setting" data-hygiene-setting="${cfg.higienaPunkty.length}">
-            <input name="point" aria-label="Nowy punkt" placeholder="Nowy punkt" required ${off}>
-            <button type="submit" ${off}>Dodaj</button>
-          </form>
-          <small id="hygiene-setting-status" role="status"></small>
-        </section>
-        <section class="panel stack">
-          <h2>Celibat - nazwy odpowiedzi</h2>
-          ${celibatLevels.map(level => `<input type="text" data-celibat-label="${level}" autocomplete="off"
-            spellcheck="false" autocorrect="off" aria-label="${celibatLabels[level]}" placeholder="${celibatLabels[level]}" ${off}>`).join('')}
-          <button data-reset-celibat ${off}>Przywróć domyślne</button>
-          <small>Nazwy zapisują się tylko w tym telefonie.</small>
         </section>
         <section class="panel stack">
           <h2>Pstryczek bezpieczeństwa</h2>
@@ -1737,6 +1843,7 @@
         if (!Object.keys(data).every(field => Object.hasOwn(fields, field) || field === 'zmieniono')) invalid();
         if (['woda','wstawanie','posilki','rozciaganie','pamietnik']
           .some(field => !Number.isSafeInteger(data[field]) || data[field] < 0)) invalid();
+        if (Object.hasOwn(data, 'wodaMl') && !isWater(data.wodaMl)) invalid();
         if (Object.keys(supplements).some(field => typeof data[field] !== 'boolean')) invalid();
         if (data.waga !== null && !Number.isFinite(data.waga)) invalid();
         const answer = normalizeCelibat(data.celibat);
@@ -1823,20 +1930,25 @@
     }
 
     // Szkic planu istnieje tak długo, jak otwarty jest ekran planowania.
-    let draft = null, planRequest = null, bridgeStatus = '', bridgeCheck = 0;
+    let draft = null, planRequest = null;
     const saveDraft = () => writeStored(draftKey, draft);
     const isDraftText = value => typeof value === 'string';
     function normalizeDraft(value) {
       if (!isObject(value) || !goalDocument(goalDayPath(String(value.dzien))) || !isDraftText(value.tekst)) return null;
       const list = items => (Array.isArray(items) ? items : []).filter(item => isObject(item) && isGoalId(item.id) &&
         isDraftText(item.tekst)).map(item => ({
-          id: item.id, tekst: item.tekst, wybrany: item.wybrany === true, zTekstu: item.zTekstu === true,
+          id: item.id, tekst: item.tekst, wybrany: item.wybrany === true,
           pora: isDraftText(item.pora) ? item.pora : '', tydzien: isGoalId(item.tydzien) ? item.tydzien : null,
-          razy: isRepeat(item.razy) ? item.razy : 1
+          razy: isRepeat(item.razy) ? item.razy : 1,
+          znacznik: ['Nowy', 'Zmieniony'].includes(item.znacznik) ? item.znacznik : '',
+          lista: item.lista === 'tygodniowe' ? 'tygodniowe' : 'cele'
         }));
+      const before = isObject(value.przed) && isDraftText(value.przed.tekst) ? {
+        tekst: value.przed.tekst, cele: list(value.przed.cele), tygodniowe: list(value.przed.tygodniowe), zastapione: list(value.przed.zastapione)
+      } : null;
       return {
         dzien: value.dzien, tekst: value.tekst, krok: value.krok === 'lista' ? 'lista' : 'tekst', reczny: value.reczny === true,
-        cele: list(value.cele), tygodniowe: list(value.tygodniowe),
+        cele: list(value.cele), tygodniowe: list(value.tygodniowe), zastapione: list(value.zastapione), przed: before,
         znane: (Array.isArray(value.znane) ? value.znane : []).filter(isGoalId),
         pominiete: (Array.isArray(value.pominiete) ? value.pominiete : []).filter(isDraftText),
         komunikat: isDraftText(value.komunikat) ? value.komunikat : ''
@@ -1846,18 +1958,31 @@
       const old = normalizeDraft(readStored(draftKey));
       // Niezapisany wpis z wczoraj wraca jako tekst, bo jego cele dotyczyły innego dnia.
       const tekst = old && old.dzien !== today && old.dzien >= shift(today, -1) ? [old.tekst,
-        ...[...old.cele, ...old.tygodniowe].filter(goal => !goal.zTekstu && !old.znane.includes(goal.id)).map(goal => goal.tekst)
+        ...[...old.cele, ...old.tygodniowe].filter(goal => !old.znane.includes(goal.id)).map(goal => goal.tekst)
       ].filter(Boolean).join('\n') : '';
       draft = old?.dzien === today ? old : {
-        dzien: today, tekst, krok, reczny, cele: [], tygodniowe: [], znane: [], pominiete: [], komunikat: ''
+        dzien: today, tekst, krok, reczny, cele: [], tygodniowe: [], zastapione: [], przed: null, znane: [], pominiete: [], komunikat: ''
       };
+      if (old && draft !== old) rememberText(old.tekst);
       edit = '';
       syncDraft();
       // Poranny ekran bez wpisu nie zostawia śladu. Otwarty ręcznie ma przetrwać odświeżenie.
       if (reczny || tekst) saveDraft();
     }
+    // Podyktowany tekst zostaje w telefonie przez tydzień, żeby żadna decyzja na ekranie planu go nie skasowała.
+    function saidTexts() {
+      const list = readStored(saidKey);
+      return (Array.isArray(list) ? list : []).filter(item => isObject(item) && isDraftText(item.tekst) && item.tekst.trim() &&
+        isTimestamp(item.kiedy) && Date.now() - Date.parse(item.kiedy) < 7 * 86400000).slice(0, 5);
+    }
+    function rememberText(value) {
+      const tekst = value.trim();
+      if (!tekst) return;
+      writeStored(saidKey, [{kiedy: new Date().toISOString(), tekst}, ...saidTexts().filter(item => item.tekst !== tekst)].slice(0, 5));
+    }
     function closePlan() {
       stopPlanRequest();
+      if (draft) rememberText(draft.tekst);
       draft = null;
       writeStored(draftKey, null);
     }
@@ -1865,14 +1990,21 @@
       planRequest?.controller.abort();
       planRequest = null;
     }
+    // Zrobiony cel nie zajmuje miejsca w limicie i zawsze zostaje na liście.
+    const goalMade = ({id}) => dayGoals(today).cele.some(goal => goal.id === id && goal.stan === 'zrobione') ||
+      weekGoals(today).cele.some(goal => goal.id === id && weekProgress(today, goal).done);
+    const toDo = list => list.filter(goal => !goalMade(goal));
+    const hasRoom = list => toDo(list).filter(goal => goal.wybrany).length < goalLimit &&
+      list.filter(goal => goal.wybrany).length < goalCap;
     function fitDraft() {
       for (const list of [draft.cele, draft.tygodniowe]) {
-        if (list.length <= goalLimit) for (const goal of list) goal.wybrany = true;
+        const all = toDo(list).length <= goalLimit && list.length <= goalCap;
+        for (const goal of list) if (all || goalMade(goal)) goal.wybrany = true;
       }
     }
     function addToDraft(list, goal) {
-      const item = {id: newGoalId(), tekst: '', pora: '', tydzien: null, razy: 1, zTekstu: false, ...goal};
-      item.wybrany = list.filter(other => other.wybrany).length < goalLimit;
+      const item = {id: newGoalId(), tekst: '', pora: '', tydzien: null, razy: 1, znacznik: '', ...goal};
+      item.wybrany = goalMade(item) || hasRoom(list);
       list.push(item);
       return item.id;
     }
@@ -1951,15 +2083,27 @@
       const weekly = weekGoals(today);
       if (draft.krok === 'lista') return reviewPage(brand);
       const busy = planRequest !== null;
-      return `<div class="wrap plan stack" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+      const bridge = readBridge();
+      const named = list => toDo(list).filter(goal => cleanText(goal.tekst));
+      const listed = [...named(draft.cele), ...named(draft.tygodniowe)];
+      const said = saidTexts().map((item, index) => ({...item, index})).filter(item => !draft.tekst.includes(item.tekst));
+      const intro = !listed.length ? (!weekly.cele.length && !weekly.pominiete ?
+        'Ten tydzień nie ma jeszcze celów. Powiedz też, co chcesz osiągnąć w tym tygodniu.' : 'Wystarczą najwyżej trzy cele.') :
+        bridge ? 'Nowy plan zastąpi te cele. Gdy powiesz „dodaj...”, „zamiast...” albo „odpuszczam...”, zmienię tylko to jedno.' :
+        'Bez Claude dopisuję nowe cele do tych, które już masz.';
+      return `<div class="wrap plan stack hue-cele" role="dialog" aria-modal="true" aria-labelledby="plan-title">
         ${brand}
-        <div><h1 id="plan-title">Co dziś chcesz zrobić?</h1>
-          <p class="hint">${!weekly.cele.length && !weekly.pominiete ? 'Ten tydzień nie ma jeszcze celów. Powiedz też, co chcesz osiągnąć w tym tygodniu.' :
-            'Wystarczą najwyżej trzy cele.'}</p></div>
+        <div><h1 id="plan-title">${listed.length ? 'Co zmienić?' : 'Co dziś chcesz zrobić?'}</h1>
+          ${listed.length ? `<ul class="now">${listed.map(goal => `<li>${escapeHTML(cleanText(goal.tekst))}${draft.tygodniowe.includes(goal) ? ' <small>tydzień</small>' : ''}</li>`).join('')}</ul>` : ''}
+          <p class="hint">${intro}</p></div>
         ${planMessage()}
         <div><textarea id="plan-text" data-plan-pole="szkic" rows="5" aria-label="Twoje cele" ${busy ? 'readonly' : ''}
-          placeholder="Np. dziś pół godziny gitary o 18, w tym tygodniu dwa treningi"></textarea>
-          <p class="hint">Mów mikrofonem z klawiatury albo Wispr Flow</p></div>
+          placeholder="${listed.length ? 'Np. dodaj zakupy po pracy, a gitara jednak o 20' : 'Np. dziś pół godziny gitary o 18, w tym tygodniu dwa razy trening'}"></textarea>
+          <p class="hint">Mów mikrofonem z klawiatury albo Wispr Flow</p>
+          <p class="bridge-line" data-bridge-line ${busy ? 'hidden' : ''}></p></div>
+        ${busy || !said.length ? '' : `<details class="said"><summary>Ostatnio powiedziane (${said.length})</summary>${said.map(item =>
+          `<article class="stack"><small>${new Date(item.kiedy).toLocaleString('pl-PL', {weekday:'short', hour:'2-digit', minute:'2-digit'})}</small>
+            <p>${escapeHTML(item.tekst)}</p><div class="actions">${planButton('wstaw', 'Wstaw do pola', `data-cel="${item.index}"`)}</div></article>`).join('')}</details>`}
         ${busy ? `<div class="stack"><strong role="status">${planRequest.etap}</strong>${planButton('przerwij', 'Przerwij', 'class="later finish"')}</div>` :
           `${leftovers()}<div class="stack">${planButton('rozpisz', 'Rozpisz na cele', 'class="primary finish"')}
           ${planButton('recznie', draft.cele.length || draft.tygodniowe.length ? 'Przejdź do listy celów' : 'Wpiszę ręcznie', 'class="later"')}
@@ -1968,41 +2112,53 @@
     }
     function reviewPage(brand) {
       const section = (kind, list, title, other) => `<section class="stack">
-        <h2>${title}, <span data-plan-licznik="${kind}"></span> z ${goalLimit}</h2>
+        <h2>${title}, <span data-plan-licznik="${kind}"></span> z ${goalLimit}${list.length > toDo(list).length ? ` <small>i zrobione: ${list.length - toDo(list).length}</small>` : ''}</h2>
         ${list.map((goal, index) => {
           const field = (name, attrs = '') => `id="cel-${name}-${goal.id}" data-plan-pole="${name}" data-cel="${goal.id}" ${attrs}`;
           const extra = kind === 'dzien' ? `<label>Pora<input ${field('pora')} maxlength="${goalTimeLimit}" autocomplete="off" placeholder="np. 18:00"></label>
             ${draft.tygodniowe.length ? `<label>Krok do celu tygodnia<select ${field('tydzien')}><option value="">Brak</option>
               ${draft.tygodniowe.filter(item => item.wybrany).map(item => `<option value="${item.id}"></option>`).join('')}</select></label>` : ''}` :
             `<label>Ile razy w tygodniu<select ${field('razy')}>${range(7).map(i => `<option value="${i+1}">${i+1}</option>`).join('')}</select></label>`;
+          const tag = goalMade(goal) ? 'Zrobiony' : goal.znacznik;
           return `<article class="stack ${goal.wybrany ? '' : 'unchosen'}">
-            <label>Cel ${index + 1}<textarea ${field('tekst')} rows="2"></textarea></label>
+            <label><span class="row">Cel ${index + 1}${tag ? `<span class="${tag === 'Zrobiony' ? 'done-tag' : 'tag'}">${tag}</span>` : ''}</span><textarea ${field('tekst')} rows="2"></textarea></label>
             <small data-plan-dlugosc="${goal.id}" role="status" hidden></small>
             <div class="plan-fields">${extra}</div>
-            ${list.length > goalLimit ? `<div class="actions">${planButton('wybierz', `${goal.wybrany ? icon('check',14) : ''}${goal.wybrany ? 'Zapisze się' : 'Nie zapisze się'}`,
+            ${toDo(list).length > goalLimit && !goalMade(goal) ? `<div class="actions">${planButton('wybierz', `${goal.wybrany ? icon('check',14) : ''}${goal.wybrany ? 'Zapisze się' : 'Nie zapisze się'}`,
               `data-cel="${goal.id}" aria-pressed="${goal.wybrany}"`)}</div>
               ${goal.wybrany ? '' : `<small>Limit to ${goalLimit}. Ten cel się nie zapisze, dopóki nie odznaczysz lub nie usuniesz innego.</small>`}` : ''}
             <div class="actions">${planButton('przesun', other, `data-cel="${goal.id}"`)}${planButton('usun', 'Usuń', `data-cel="${goal.id}" aria-label="Usuń cel ${index + 1}"`)}</div>
           </article>`;
         }).join('')}
-        ${list.length < goalLimit ? planButton('dodaj-' + kind, kind === 'dzien' ? 'Dodaj cel na dziś' : 'Dodaj cel na tydzień', 'class="later"') : ''}
+        ${toDo(list).length < goalLimit ? planButton('dodaj-' + kind, kind === 'dzien' ? 'Dodaj cel na dziś' : 'Dodaj cel na tydzień', 'class="later"') : ''}
       </section>`;
-      return `<div class="wrap plan stack" role="dialog" aria-modal="true" aria-labelledby="plan-title">
+      return `<div class="wrap plan stack hue-cele" role="dialog" aria-modal="true" aria-labelledby="plan-title">
         ${brand}
-        <div><h1 id="plan-title">Tak to rozumiem</h1>
+        <div><h1 id="plan-title">${draft.przed ? 'Tak to rozumiem' : 'Twoje cele'}</h1>
           <p class="hint">Popraw, co trzeba. Nic się nie zapisze, dopóki nie stukniesz „Zapisz cele”.</p></div>
         ${planMessage()}
         ${draft.pominiete.length ? `<div class="risk"><strong>Tego nie zamieniłem na cele</strong><ul>${draft.pominiete.map(text => `<li>${escapeHTML(text)}</li>`).join('')}</ul></div>` : ''}
+        ${draft.zastapione.length ? `<section class="gone"><strong>Znikną z listy po zapisie</strong>${draft.zastapione.map(goal =>
+          `<div class="row"><span>${escapeHTML(cleanText(goal.tekst))}${goal.lista === 'tygodniowe' ? ' <small>tydzień</small>' : ''}</span>${planButton('zostaw', 'Zostaw', `data-cel="${goal.id}"`)}</div>`).join('')}</section>` : ''}
         ${section('dzien', draft.cele, 'Dziś', 'Przenieś na tydzień')}
         ${section('tydzien', draft.tygodniowe, 'Ten tydzień', 'Przenieś na dziś')}
         <div class="stack">${planButton('zapisz', 'Zapisz cele', 'class="primary finish"')}
-          ${planButton('od-nowa', 'Powiedz jeszcze raz', 'class="later"')}${planExit()}</div>
+          ${planButton('od-nowa', `${icon('mic',18)}Zmień głosem`, 'class="later"')}
+          ${draft.przed ? planButton('cofnij', 'Cofnij i popraw tekst', 'class="later"') : ''}${planExit()}</div>
       </div>`;
     }
     // Teksty wpisujemy poza szablonem, żeby odświeżenie widoku nie przerywało dyktowania.
     function fillPlan() {
       const goals = new Map([...draft.cele, ...draft.tygodniowe].map(goal => [goal.id, goal]));
       const set = (element, property, value) => { if (element[property] !== value) element[property] = value; };
+      const line = main.querySelector('[data-bridge-line]'), save = main.querySelector('[data-plan="zapisz"]');
+      if (line) {
+        const {stan, name, text} = bridgeView();
+        set(line, 'className', 'bridge-line ' + stan);
+        const html = `${icon(name, 20)}<span>Claude na Macu: ${escapeHTML(text[0].toLowerCase() + text.slice(1))}${/[.]$/.test(text) ? '' : '.'}${stan === 'brak' || stan === 'blad' ? ' Podzielę tekst bez AI.' : ''}</span>`;
+        if (line.dataset.bridgeLine !== html) line.innerHTML = line.dataset.bridgeLine = html;
+      }
+      if (save) set(save, 'textContent', draft.potwierdz ? 'Zapisz bez nich' : 'Zapisz cele');
       for (const element of main.querySelectorAll('[data-plan-pole="tydzien"] option')) {
         if (element.value) set(element, 'textContent', cutText(goals.get(element.value).tekst, goalTextLimit) || 'Cel bez treści');
       }
@@ -2019,7 +2175,7 @@
       }
       for (const [kind, list] of [['dzien', draft.cele], ['tydzien', draft.tygodniowe]]) {
         const element = main.querySelector(`[data-plan-licznik="${kind}"]`);
-        if (element) set(element, 'textContent', String(list.filter(goal => goal.wybrany && cleanText(goal.tekst)).length));
+        if (element) set(element, 'textContent', String(toDo(list).filter(goal => goal.wybrany && cleanText(goal.tekst)).length));
       }
     }
     function planInput(event) {
@@ -2032,25 +2188,51 @@
         if (!goal) return;
         goal[planPole] = planPole === 'razy' ? Number(value) : planPole === 'tydzien' ? value || null : value;
       }
+      draft.potwierdz = false;
       saveDraft();
       fillPlan();
     }
-    function applyProposal(proposal, known, message) {
-      // Nowe rozpisanie zastępuje poprzednie. Cele zapisane, przeniesione i wpisane ręcznie zostają.
-      const keep = goal => !goal.zTekstu && (cleanText(goal.tekst) || draft.znane.includes(goal.id));
-      draft.cele = draft.cele.filter(keep);
-      draft.tygodniowe = draft.tygodniowe.filter(keep);
-      const refs = [...known, ...proposal.tydzien.map(goal => addToDraft(draft.tygodniowe, {...goal, zTekstu: true}))];
-      for (const {tekst, pora, tydzien} of proposal.dzien) {
-        addToDraft(draft.cele, {tekst, pora: pora || '', tydzien: refs[tydzien] || null, zTekstu: true});
+    function applyProposal(proposal, sent, message) {
+      const {tekst, cele, tygodniowe, zastapione} = clone(draft);
+      draft.przed = {tekst, cele, tygodniowe, zastapione};
+      const filled = goal => cleanText(goal.tekst) || draft.znane.includes(goal.id);
+      const removed = proposal.usuniete || {dzien: [], tydzien: []};
+      for (const [name, indexes] of [['cele', removed.dzien], ['tygodniowe', removed.tydzien]]) {
+        const gone = indexes.map(index => sent[name][index]);
+        const out = goal => gone.includes(goal.id) && !goalMade(goal);
+        for (const goal of draft[name].filter(out)) draft.zastapione.push({...goal, lista: name});
+        draft[name] = draft[name].filter(goal => !out(goal) && filled(goal));
+        for (const goal of draft[name]) goal.znacznik = '';
+      }
+      const fresh = new Set();
+      const put = (name, {obecny, ...goal}) => {
+        const same = item => obecny == null ? cleanText(item.tekst).toLowerCase() === goal.tekst.toLowerCase() : item.id === sent[name][obecny];
+        const old = draft[name].find(same);
+        if (old && !goalMade(old)) Object.assign(old, goal, {znacznik: 'Zmieniony'});
+        const id = old ? old.id : addToDraft(draft[name], {...goal, znacznik: 'Nowy'});
+        fresh.add(id);
+        return id;
+      };
+      const refs = [...sent.tygodniowe, ...proposal.tydzien.map(goal => put('tygodniowe', goal))];
+      for (const goal of proposal.dzien) put('cele', {...goal, pora: goal.pora || '', tydzien: refs[goal.tydzien] || null});
+      // Gdy cele się nie mieszczą, pierwszeństwo ma to, co padło przed chwilą.
+      let over = false;
+      for (const list of [draft.cele, draft.tygodniowe]) {
+        const open = toDo(list);
+        if (open.length <= goalLimit) continue;
+        over = true;
+        const first = [...open.filter(goal => fresh.has(goal.id)), ...open.filter(goal => !fresh.has(goal.id))].slice(0, goalLimit);
+        for (const goal of open) goal.wybrany = first.includes(goal);
       }
       fitDraft();
       draft.pominiete = proposal.pominiete || [];
-      draft.komunikat = message;
+      draft.komunikat = [message, over ? `Zapisać można ${goalLimit} cele naraz. Zaznacz, które zostają.` : ''].filter(Boolean).join(' ');
       draft.krok = 'lista';
+      draft.tekst = '';
       planRequest = null;
       saveDraft();
       render();
+      main.scrollTop = 0;
     }
     async function writeGoals() {
       if (planRequest) return;
@@ -2060,10 +2242,11 @@
         render();
         return;
       }
-      const chosen = list => list.filter(goal => goal.wybrany && !goal.zTekstu && cleanText(goal.tekst));
-      const weekly = chosen(draft.tygodniowe);
-      const known = weekly.map(goal => goal.id);
-      const alone = message => applyProposal(splitLocally(text), known, message);
+      rememberText(text);
+      const named = list => list.filter(goal => cleanText(goal.tekst));
+      const daily = named(draft.cele), weekly = named(draft.tygodniowe);
+      const sent = {cele: daily.map(goal => goal.id), tygodniowe: weekly.map(goal => goal.id)};
+      const alone = message => applyProposal(splitLocally(text), sent, message);
       const bridge = readBridge();
       if (!bridge) return alone('Claude na Macu nie jest podłączony. Podzieliłem tekst bez AI - sprawdź.');
       if (text.length > 4000) return alone('Tekst ma ponad 4000 znaków. Podzieliłem go bez AI - sprawdź.');
@@ -2074,8 +2257,10 @@
       draft.komunikat = '';
       render();
       if (!current()) return;
+      bridgeCheck++;
       const health = await askBridge(bridge, '/zdrowie', 4000, request.controller.signal);
       if (!current()) return;
+      bridgeResult(health);
       if (!bridgeAlive(health)) return failed(health);
       request.etap = 'Claude rozpisuje cele...';
       render();
@@ -2085,14 +2270,18 @@
         dzienTygodnia: ['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'][dateOf(today).getDay()],
         godzina: clockText(new Date()),
         aktualne: {
-          dzien: chosen(draft.cele).map(goal => cutText(goal.tekst, goalTextLimit)),
-          tydzien: weekly.map(goal => ({tekst: cutText(goal.tekst, goalTextLimit), razy: goal.razy}))
+          dzien: daily.map(goal => ({
+            tekst: cutText(goal.tekst, goalTextLimit), pora: cutText(goal.pora, goalTimeLimit) || null,
+            tydzien: sent.tygodniowe.includes(goal.tydzien) ? sent.tygodniowe.indexOf(goal.tydzien) : null, zrobiony: goalMade(goal)
+          })),
+          tydzien: weekly.map(goal => ({tekst: cutText(goal.tekst, goalTextLimit), razy: goal.razy, zrobiony: goalMade(goal)}))
         }
       });
       if (!current()) return;
-      const proposal = answer.status === 200 ? readProposal(answer.data, known.length) : null;
+      const proposal = answer.status === 200 ? readProposal(answer.data, daily.length, weekly.length) : null;
       if (!proposal) return failed(answer);
-      applyProposal(proposal, known, proposal.dzien.length || proposal.tydzien.length ? '' :
+      const {dzien, tydzien, usuniete} = proposal;
+      applyProposal(proposal, sent, dzien.length + tydzien.length + usuniete.dzien.length + usuniete.tydzien.length ? '' :
         'Claude nie znalazł tu celów. Dodaj je ręcznie albo powiedz jeszcze raz.');
 
       function failed(result) {
@@ -2108,6 +2297,14 @@
       const blank = [...draft.cele, ...draft.tygodniowe].some(goal => !cleanText(goal.tekst) && saved.has(goal.id));
       if (blank || (!daily.length && !weekly.length && !saved.size)) {
         draft.komunikat = blank ? 'Zapisany cel nie ma teraz treści. Wpisz ją albo usuń ten cel.' : 'Wpisz co najmniej jeden cel.';
+        render();
+        main.scrollTop = 0;
+        return;
+      }
+      const left = [...draft.cele, ...draft.tygodniowe].filter(goal => !goal.wybrany && cleanText(goal.tekst));
+      if (left.length && !draft.potwierdz) {
+        draft.potwierdz = true;
+        draft.komunikat = `Bez zaznaczenia zostają: ${left.map(goal => `„${cleanText(goal.tekst)}”`).join(', ')}. Nie zapiszę ich. Zmień wybór albo stuknij „Zapisz bez nich”.`;
         render();
         main.scrollTop = 0;
         return;
@@ -2156,6 +2353,7 @@
       commit(goalWeekPath(start), {cele: weekGoals(start).cele.map(goal => goal.id === goalId ? {...goal, ...patch} : goal)});
     }
     function handlePlan({plan, cel}) {
+      if (plan !== 'zapisz') draft.potwierdz = false;
       const yesterday = shift(today, -1), last = shift(monday(today), -7);
       const list = draft.cele.some(goal => goal.id === cel) ? draft.cele : draft.tygodniowe;
       const index = list.findIndex(goal => goal.id === cel);
@@ -2182,6 +2380,22 @@
       } else if (plan === 'od-nowa') {
         draft.krok = 'tekst';
         draft.komunikat = '';
+        draft.przed = null;
+      } else if (plan === 'cofnij') {
+        if (!draft.przed) return;
+        const {tekst, cele, tygodniowe, zastapione} = draft.przed;
+        Object.assign(draft, {cele, tygodniowe, zastapione, tekst, przed: null, pominiete: [], krok: 'tekst',
+          komunikat: 'Cofnięto. Popraw tekst i spróbuj jeszcze raz.'});
+      } else if (plan === 'wstaw') {
+        const said = saidTexts()[Number(cel)];
+        if (said) draft.tekst = [draft.tekst.trim(), said.tekst].filter(Boolean).join('\n');
+      } else if (plan === 'zostaw') {
+        const at = draft.zastapione.findIndex(goal => goal.id === cel);
+        if (at < 0) return;
+        const [{lista, ...goal}] = draft.zastapione.splice(at, 1);
+        const target = draft[lista];
+        addToDraft(target, goal);
+        draft.komunikat = target.at(-1).wybrany ? '' : `Wrócił na listę, ale limit to ${goalLimit}. Wybierz, które cele zapisać.`;
       } else if (plan === 'dodaj-dzien') addToDraft(draft.cele);
       else if (plan === 'dodaj-tydzien') addToDraft(draft.tygodniowe);
       else if (plan === 'wczoraj-wez' || plan === 'tydzien-wez') {
@@ -2201,11 +2415,12 @@
       else if (index < 0) return;
       else if (plan === 'usun' || plan === 'przesun') {
         const [goal] = list.splice(index, 1);
+        if (plan === 'usun' && cleanText(goal.tekst)) draft.zastapione.push({...goal, lista: list === draft.cele ? 'cele' : 'tygodniowe'});
         if (list === draft.tygodniowe) for (const item of draft.cele) if (item.tydzien === cel) item.tydzien = null;
         if (plan === 'przesun') addToDraft(list === draft.cele ? draft.tygodniowe : draft.cele, {...goal, tydzien: null});
       } else if (plan === 'wybierz') {
         const goal = list[index];
-        const full = list.filter(item => item.wybrany).length >= goalLimit;
+        const full = !hasRoom(list);
         draft.komunikat = !goal.wybrany && full ? `Masz już ${goalLimit} zaznaczone cele. Najpierw odznacz jeden z nich.` : '';
         goal.wybrany = !goal.wybrany && !full;
         if (draft.komunikat) main.scrollTop = 0;
@@ -2229,7 +2444,7 @@
     }
     function goalReview(id, title, decisions) {
       const {cele} = dayGoals(id);
-      return cele.length ? `<section class="stack"><h2>${title}</h2>${cele.map(goal => goalAnswers(id, goal, decisions)).join('')}</section>` : '';
+      return cele.length ? `<section class="stack hue-cele"><h2>${title}</h2>${cele.map(goal => goalAnswers(id, goal, decisions)).join('')}</section>` : '';
     }
     function handleGoal(data) {
       const id = edit || today;
@@ -2260,7 +2475,7 @@
       const {started, current, best, left} = goalStreak();
       const reserve = `Zapas: ${left} z ${weeklyReserve} dni w tym tygodniu`;
       const run = `Seria rozliczania: ${seriesText(current)}`;
-      if (!daily.length && !weekly.length) return `<section class="panel stack goals"><h2>Cele</h2>
+      if (!daily.length && !weekly.length) return `<section class="panel stack goals hue-cele"><h2>Cele</h2>
         <small>Na dziś i na ten tydzień nie masz jeszcze celów.${started ? ` ${run}. ${reserve}.` : ''}</small>
         <button data-open-plan="tekst" class="primary" ${off}>Dodaj cele</button></section>`;
       const rest = 7 - week(today).indexOf(today);
@@ -2274,15 +2489,17 @@
             <small>${done ? 'Zrobione' : 'W toku'}</small></div>
           <div class="meter">${range(goal.razy).map(i => `<i class="${i < value ? 'on' : ''}"></i>`).join('')}</div>
           <div class="actions"><button class="step" data-week-goal="${goal.id}" data-step="-1" aria-label="${escapeHTML(goal.tekst)}, odejmij" ${value ? off : 'disabled'}>-1</button>
-            <button class="step primary" data-week-goal="${goal.id}" data-step="1" aria-label="${escapeHTML(goal.tekst)}, dodaj" ${off}>+1</button></div>` :
+            <button class="step add" data-week-goal="${goal.id}" data-step="1" aria-label="${escapeHTML(goal.tekst)}, dodaj" ${off}>+1</button></div>` :
           `<div class="actions"><button data-week-goal="${goal.id}" aria-label="${escapeHTML(goal.tekst)}, zrobione" aria-pressed="${done}" ${off}>${done ? icon('check',17) : ''}Zrobione</button>
             <small>${linked ? `Kroki: ${steps} z ${linked}` : 'Bez kroków'}</small></div>`;
         return `<div class="week-goal"><h3>${escapeHTML(goal.tekst)}</h3>${controls}</div>`;
       }).join('');
-      return `<div class="stack goals">
+      return `<div class="stack goals hue-cele">
         <section class="panel stack"><div class="row"><h2>Cele dnia</h2>${daily.length ? `<strong>${goalsDone(today)} z ${daily.length}</strong>` : ''}</div>
           ${daily.length ? `<div class="stack goal-list">${rows}</div>` : '<small>Na dziś nie masz jeszcze celów.</small>'}
-          <button data-open-plan="${daily.length ? 'lista' : 'tekst'}" ${daily.length ? '' : 'class="primary"'} ${off}>${daily.length ? 'Popraw cele' : 'Dodaj cele'}</button></section>
+          ${daily.length ? `<div class="actions"><button data-open-plan="lista" ${off}>Popraw cele</button>
+            <button data-open-plan="tekst" class="add" ${off}>${icon('mic',17)}Zmień głosem</button></div>` :
+            `<button data-open-plan="tekst" class="primary" ${off}>Dodaj cele</button>`}</section>
         ${weekly.length ? `<section class="panel stack"><div class="row"><h2>Cele tygodnia</h2>
           <small>${rest === 1 ? 'Ostatni dzień' : `${few(rest) ? 'Zostały' : 'Zostało'} ${rest} dni`}</small></div>${weeks}
           ${daily.length ? '' : `<button data-open-plan="lista" ${off}>Popraw cele</button>`}</section>` : ''}
@@ -2320,16 +2537,20 @@
     function goalSettings(off) {
       const bridge = readBridge();
       const asking = cfg.pytanieOCele;
-      return `<section class="panel stack"><h2>Cele</h2>
+      const {stan, name, text} = bridgeView();
+      const open = !bridge || bridgeState.haslo;
+      return `<section class="panel stack hue-cele"><h2>Cele</h2>
           <div class="actions"><button data-ask-goals aria-pressed="${asking}" ${off}>${asking ? icon('check',17) : ''}Pytaj rano o cele: ${asking ? 'włączone' : 'wyłączone'}</button></div>
           <small>Pytanie pojawia się raz dziennie, między 4:00 a 17:00. Cele dodasz też na ekranie Dziś.</small></section>
         <form class="panel stack" data-bridge autocomplete="off"><h2>Claude na Macu</h2>
-          <strong id="bridge-status" role="status">${escapeHTML(bridgeStatus || (bridge ? 'Zapisany, jeszcze niesprawdzony' : 'Niepodłączony'))}</strong>
-          <label>Adres<input id="bridge-address" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"
-            autocomplete="off" placeholder="https://" value="${bridge ? escapeHTML(bridge.adres) : ''}" ${off}></label>
-          <label>Hasło<input id="bridge-password" type="password" autocomplete="off" placeholder="${bridge ? 'Zapisane w telefonie' : ''}" ${off}></label>
-          <div class="actions"><button type="submit" class="primary" ${off}>Zapisz i sprawdź</button>
-            <button type="button" data-bridge-off ${bridge ? off : 'disabled'}>Rozłącz</button></div>
+          <div class="bridge ${stan}"><span class="chip">${icon(name, 26)}</span><div><strong id="bridge-status" role="status">${escapeHTML(text)}</strong>
+            <small>${stan === 'ok' ? 'Claude rozpisuje podyktowany tekst na cele.' : 'Bez połączenia tekst dzielę bez AI, po zdaniach i przecinkach.'}</small></div></div>
+          <details ${open ? 'open' : ''}><summary>${bridge ? 'Zmień adres lub hasło' : 'Podłącz'}</summary><div class="stack">
+            <label>Adres<input id="bridge-address" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"
+              autocomplete="off" placeholder="https://" value="${bridge ? escapeHTML(bridge.adres) : ''}" ${off}></label>
+            <label>Hasło<input id="bridge-password" type="password" autocomplete="off" placeholder="${bridge ? 'Zapisane w telefonie' : ''}" ${off}></label>
+            <div class="actions"><button type="submit" class="primary" ${off}>Zapisz i sprawdź</button>
+              <button type="button" data-bridge-off ${bridge ? off : 'disabled'}>Rozłącz</button></div></div></details>
           <small>Tekst idzie przez Twojego Maca do Claude. Cele zostają w telefonie.</small></form>`;
     }
     async function submitBridge(event) {
@@ -2340,23 +2561,27 @@
       const adres = bridgeAddress(document.getElementById('bridge-address').value);
       const old = readBridge();
       const check = ++bridgeCheck;
-      const show = text => { bridgeStatus = text; render(); };
+      const show = text => { setBridge('blad', text, true); render(); };
       if (!adres) return show('Wpisz pełny adres zaczynający się od https://');
       // Zapisane hasło nie może trafić pod nowy adres bez ponownego wpisania.
       const haslo = password.value || (old?.adres === adres ? old.haslo : '');
       if (!haslo) return show(old ? 'Zmieniasz adres. Wpisz hasło ponownie.' : 'Wpisz hasło.');
       if (!writeStored(bridgeKey, {adres, haslo})) return show('Nie udało się zapisać połączenia w telefonie.');
       password.value = '';
-      show('Sprawdzam połączenie...');
+      setBridge('sprawdzam');
+      render();
       const health = await askBridge({adres, haslo}, '/zdrowie', 4000);
       if (check !== bridgeCheck) return;
-      show(bridgeAlive(health) ? 'Połączono' : bridgeProblem(health));
+      bridgeResult(health);
+      const form = main.querySelector('[data-bridge] details');
+      if (form && bridgeState.stan === 'ok') form.open = false;
+      render();
     }
     function disconnectBridge() {
       bridgeCheck++;
       const done = writeStored(bridgeKey, null);
       for (const id of ['bridge-address', 'bridge-password']) document.getElementById(id).value = '';
-      bridgeStatus = done ? 'Rozłączono' : 'Nie udało się usunąć połączenia.';
+      setBridge(done ? 'brak' : 'blad', done ? 'Rozłączono' : 'Nie udało się usunąć połączenia.');
       render();
     }
 
@@ -2382,13 +2607,11 @@
       let html = '', bottom = '';
       if (bedtimeLocked) {
         const row = day(today);
-        const done = hygieneCount(row);
-        const size = hygienePoints().length;
         const [bedtimeRun] = streak(habits.find(([field]) => field === 'spanie'));
         const remaining = bedtime - now;
         const timing = remaining > 0 ? `Zostało ${Math.ceil(remaining/60000)} min do celu.` :
           remaining > -60000 ? 'Teraz jest godzina celu.' : `Spóźnienie: ${Math.floor(-remaining/60000)} min.`;
-        html = `<div class="wrap bedtime" role="dialog" aria-modal="true" aria-labelledby="bedtime-title">
+        html = `<div class="wrap bedtime hue-sen" role="dialog" aria-modal="true" aria-labelledby="bedtime-title">
           <div class="brand"><span class="mark">${icon('spanie',20)}</span>Nawyki</div>
           <h1 id="bedtime-title">Czas spać</h1>
           <div class="bedtime-hour">${cfg.celSpania}</div>
@@ -2398,7 +2621,7 @@
           <h2>Higiena snu</h2>
           ${hygieneList(row, '')}
           <button class="primary finish" data-bedtime>Idę spać</button>
-          ${done < size ? `<small class="bedtime-warning" role="status">Higiena snu: ${done}/${size} - dzień niezaliczony</small>` : ''}
+          ${hygieneDone(row) ? '' : '<small class="bedtime-warning" role="status">Higiena snu nieodhaczona - dzień niezaliczony</small>'}
           ${row.drzemkaSnu ? '' : '<button class="later" data-bedtime-snooze>Jeszcze 15 min</button>'}
         </div>`;
       } else if (locked) {
@@ -2428,7 +2651,8 @@
             'Drzemka do ' + new Date(until).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}) :
             requiredHabits(today).length ? 'Check-in zapisany. Zaznacz tylko to, co się zmieniło.' :
             'Wszystko odhaczone - wracaj do pracy';
-          content = (ready() ? `${riskBanner()}${weeklySummary()}<div class="success">${status}</div>${summary()}${goalCards()}` : '') + cards(today);
+          const allDone = !disabled() && !sleeping && !requiredHabits(today).length;
+          content = (ready() ? `<div class="status ${allDone ? 'success' : ''}">${status}</div>${summary()}${riskBanner()}${weeklySummary()}${goalCards()}` : '') + cards(today);
         } else if (tab === 1) content = historyPage();
         else content = settings();
         html = `<div class="wrap"><div class="row">${brand}<small>${date}</small></div>
@@ -2446,11 +2670,13 @@
         const focused = document.activeElement;
         const inputs = [...main.querySelectorAll('input[id]:not([data-sleep-time]), textarea[id]')];
         const focusedButton = [...main.querySelectorAll('button')].indexOf(focused);
+        const unfolded = [...main.querySelectorAll('details')].map(element => element.open);
         observer?.disconnect();
         main.innerHTML = html;
         lastHTML = html;
         const target = main.querySelector('.sheet') || main;
         if (!switched) {
+          main.querySelectorAll('details').forEach((element, index) => { if (unfolded[index]) element.open = true; });
           for (const old of inputs) {
             const input = document.getElementById(old.id);
             if (!input) continue;
@@ -2474,12 +2700,8 @@
       }
       // Wpisanie litery nie zastępuje formularza ani nie przesuwa kursora.
       if (planning) fillPlan();
-      if (tab === 3 && !edit && !locked && !bedtimeLocked && !planning) {
-        for (const input of main.querySelectorAll('[data-celibat-label]')) {
-          const value = cfg.celibatEtykiety[input.dataset.celibatLabel] || '';
-          if (input.value !== value) input.value = value;
-        }
-      }
+      const asksClaude = planning ? draft.krok === 'tekst' : tab === 3 && !edit && !locked && !bedtimeLocked;
+      if (asksClaude) checkBridge();
       if (bottom !== lastFooter) {
         footer.innerHTML = bottom;
         lastFooter = bottom;
@@ -2499,39 +2721,12 @@
       if (queues.get(path)?.failed && confirmed.delete(field)) render();
     }
 
-    function toggleHygiene(id, index) {
-      const point = hygienePoints()[Number(index)];
-      if (point === undefined) return;
+    function toggleHygiene(id) {
       const path = dayPath(id);
       const row = day(id);
       const previous = queues.get(path)?.pending.higiena ?? row.higiena;
-      const higiena = {...previous, [point]: row.higiena?.[point] !== true};
-      change(path, {higiena}, true);
+      change(path, {higiena: hygieneDone(row) ? {[hygieneName]: false} : {...previous, [hygieneName]: true}}, true);
       flush(path);
-    }
-
-    function submitHygieneSetting(event) {
-      const form = event.target;
-      if (!form.matches('[data-hygiene-setting]')) return;
-      event.preventDefault();
-      if (!ready() || locked || bedtimeLocked || tab !== 3 || edit) return;
-      const index = Number(form.dataset.hygieneSetting);
-      const input = form.elements.namedItem('point');
-      const point = input.value.trim();
-      const points = [...cfg.higienaPunkty];
-      const status = document.getElementById('hygiene-setting-status');
-      if (!point || points.some((item, i) => item === point && i !== index)) {
-        status.textContent = point ? 'Ten punkt już jest na liście.' : 'Wpisz tekst punktu.';
-        input.focus();
-        return;
-      }
-      if (points[index] === point) {
-        input.value = point;
-        status.textContent = '';
-        return;
-      }
-      points[index] = point;
-      change(configPath, {higienaPunkty: points}, true);
     }
 
     function processSleepShortcuts() {
@@ -2573,6 +2768,7 @@
     }
 
     function resume() {
+      bridgeState.kiedy = 0;
       processSleepShortcuts();
       render();
     }
@@ -2595,13 +2791,19 @@
       } else if (Object.hasOwn(sleepFields, field) && 'sleepClear' in data && edit) {
         saveSleep(id, field, null);
         return;
-      } else if (field === 'higiena' && 'hygienePoint' in data) {
-        toggleHygiene(id, data.hygienePoint);
+      } else if (field === 'higiena' && 'hygiene' in data) {
+        toggleHygiene(id);
         return;
       } else if (field === 'celibat') {
         const value = data.celibat === 'null' ? null : data.celibat;
         if (value === null ? locked : !celibatLevels.includes(value) || milderAnswer(row, value)) return;
         patch = {celibat: value};
+      } else if (field === 'woda') {
+        if (!('water' in data)) return;
+        if (data.water !== 'cofnij') patch = {wodaMl: [...row.wodaMl, Number(data.water)]};
+        else if (row.wodaMl.length) patch = {wodaMl: row.wodaMl.slice(0, -1)};
+        else if (row.woda) patch = {woda: row.woda - 1};
+        else return;
       } else if ('delta' in data) {
         const value = row[field] + Number(data.delta);
         if (value < 0 || (field === 'posilki' && value > 3)) return;
@@ -2646,7 +2848,7 @@
       }
       if (bedtimeLocked) {
         if ('bedtime' in data) saveSleep(today, 'spanie', new Date().toISOString());
-        else if ('hygienePoint' in data) toggleHygiene(today, data.hygienePoint);
+        else if ('hygiene' in data) toggleHygiene(today);
         else if ('goal' in data) handleGoal(data);
         else if ('bedtimeSnooze' in data && !day(today).drzemkaSnu) {
           const path = dayPath(today);
@@ -2684,12 +2886,7 @@
         else if ('askGoals' in data) change(configPath, {pytanieOCele: !cfg.pytanieOCele}, true);
         else if ('bridgeOff' in data) disconnectBridge();
         else if ('enableBadge' in data) enableBadge();
-        else if ('resetCelibat' in data) change(configPath, {celibatEtykiety: {}}, true);
         else if ('dismissWeek' in data) change(configPath, {podsumowanieTygodnia: today}, true);
-        else if ('hygieneRemove' in data && !locked && tab === 3 && !edit) {
-          const points = cfg.higienaPunkty.filter((_, index) => index !== Number(data.hygieneRemove));
-          change(configPath, {higienaPunkty: points}, true);
-        }
         else if (locked && ('done' in data || 'snooze' in data)) {
           recordHour('done' in data ? 'checkins' : 'drzemki');
         } else if (data.mode && document.getElementById('phrase')?.value === 'WYLACZAM') {
@@ -2709,13 +2906,7 @@
       confirmed = new Set(habits.map(h => h[0]).filter(k => state?.confirmed?.includes?.(k)));
       app.addEventListener('click', click);
       app.addEventListener('input', updatePhrase);
-      app.addEventListener('input', event => {
-        const level = event.target.dataset.celibatLabel;
-        if (!ready() || !celibatLevels.includes(level)) return;
-        change(configPath, {celibatEtykiety: {...cfg.celibatEtykiety, [level]: event.target.value}}, true);
-      });
       app.addEventListener('input', planInput);
-      app.addEventListener('submit', submitHygieneSetting);
       app.addEventListener('submit', submitBridge);
       // Klawiatura ekranowa zasłania dół strony. Dodatkowy odstęp pozwala przewinąć do przycisków.
       window.visualViewport?.addEventListener('resize', () => {

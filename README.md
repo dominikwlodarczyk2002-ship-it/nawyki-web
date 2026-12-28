@@ -8,21 +8,23 @@ Na iPhonie z iOS 16.4 lub nowszym otwórz aplikację z ekranu początkowego i wy
 
 ## Cele dnia i tygodnia
 
-Raz dziennie, zaraz po pytaniu o nawyki i między 4:00 a 17:00, aplikacja pyta „Co dziś chcesz zrobić?”. Mówisz mikrofonem z klawiatury albo przez Wispr Flow, sprawdzasz propozycje i stukasz „Zapisz cele”. Możesz też wpisać cele ręcznie albo wybrać „Pomiń dziś”. Pytanie wyłączysz w Ustawieniach. Limit to 3 cele na dzień i 3 na tydzień. Cel dnia może być krokiem do celu tygodnia.
+Raz dziennie, zaraz po pytaniu o nawyki i między 4:00 a 17:00, aplikacja pyta „Co dziś chcesz zrobić?”. Mówisz mikrofonem z klawiatury albo przez Wispr Flow, sprawdzasz propozycje i stukasz „Zapisz cele”. Możesz też wpisać cele ręcznie albo wybrać „Pomiń dziś”. Pytanie wyłączysz w Ustawieniach. Limit to 3 cele do zrobienia na dzień i 3 na tydzień; zrobione nie zajmują miejsca. Cel dnia może być krokiem do celu tygodnia.
+
+Plan zmieniasz głosem w każdej chwili („Zmień głosem” na karcie celów). Nowy plan zastępuje niezrobione cele, a „dodaj...”, „zamiast...” i „odpuszczam...” zmieniają tylko to, o czym mówisz. Przed zapisem widzisz, co zniknie, i możesz to zostawić. Ostatnie pięć podyktowanych tekstów zostaje w telefonie przez 7 dni (bez kopii zapasowej).
 
 Wieczorem ekran „Czas spać” pyta, jak poszło. Seria liczy dni rozliczone, niezależnie od wyniku. Dwa dni w tygodniu bez rozliczenia zużywają zapas i nie przerywają serii.
 
-Tekst na cele zamienia Claude przez usługę na Macu. Jej adres i hasło podajesz w Ustawieniach > Claude na Macu. Adres musi zaczynać się od `https://` (do testów wystarczy `http://localhost` lub `http://127.0.0.1`). Na Maca trafia podyktowany tekst i lista bieżących celów. Adres i hasło nie wchodzą do kopii zapasowej. Bez usługi, bez sieci albo po błędzie aplikacja sama dzieli tekst po zdaniach i przecinkach i pisze o tym na ekranie.
+Tekst na cele zamienia Claude przez usługę na Macu. Jej adres i hasło podajesz w Ustawieniach > Claude na Macu. Adres musi zaczynać się od `https://` (do testów wystarczy `http://localhost` lub `http://127.0.0.1`). Na Maca trafia podyktowany tekst i lista bieżących celów. Ustawienia i ekran dyktowania same pokazują, czy połączenie działa. Adres i hasło nie wchodzą do kopii zapasowej. Bez usługi, bez sieci albo po błędzie aplikacja sama dzieli tekst po zdaniach i przecinkach i pisze o tym na ekranie.
 
-Usługa odpowiada na `GET /zdrowie` i `POST /cele`, z nagłówkiem `Authorization: Bearer <hasło w base64url bez znaków =>`. Musi zezwalać w CORS na nagłówki `Authorization` i `Content-Type` oraz udostępniać `Retry-After`.
+Usługa odpowiada na `GET /zdrowie` i `POST /cele`, z nagłówkiem `Authorization: Bearer <hasło w base64url bez znaków =>`. W `aktualne` dostaje obecne cele (`dzien`: tekst, pora, tydzien, zrobiony; `tydzien`: tekst, razy, zrobiony), a oddaje `dzien`, `tydzien`, `usuniete` i `pominiete`. `obecny` to indeks zmienianego celu albo `null` dla nowego. Musi zezwalać w CORS na nagłówki `Authorization` i `Content-Type` oraz udostępniać `Retry-After`.
 
 ## Nawyki
 
-Przerwy w pracy liczą się od poniedziałku do czwartku (8 dziennie). Przerwa to co najmniej 5 min stania przy biurku, spacer poza biurkiem albo Rozrusznik Poranny. Wagę wystarczy zapisać raz w tygodniu.
+Przerwy w pracy liczą się od poniedziałku do czwartku (8 dziennie). Przerwa to co najmniej 5 min stania przy biurku, spacer poza biurkiem albo Rozrusznik Poranny. Wagę wystarczy zapisać raz w tygodniu. Cel wody to 2 litry, dodawane po 200, 250 albo 300 ml (dawne wpisy liczą się jako szklanki po 250 ml). Suplementy są zaliczone przy dwóch z trzech.
 
-Celibat - cztery poziomy odpowiedzi, nazwy do ustawienia w telefonie.
+Celibat - cztery poziomy odpowiedzi.
 
-Pobudka i Pójście spać zapisują godziny i liczą serie dni na czas. Godziny możesz też zapisać za pomocą parametrów URL `?pobudka=` i `?spanie=` (np. `?pobudka=teraz`). Na ekranie „Czas spać” higienę snu potwierdzasz jednym odhaczeniem lub według własnej listy z Ustawień.
+Pobudka i Pójście spać zapisują godziny i liczą serie dni na czas. Godziny możesz też zapisać za pomocą parametrów URL `?pobudka=` i `?spanie=` (np. `?pobudka=teraz`). Na ekranie „Czas spać” higienę snu potwierdzasz jednym odhaczeniem.
 
 1. Otwórz [Nawyki](https://dominikwlodarczyk2002-ship-it.github.io/nawyki-web/) w Safari na iPhonie.
 2. Stuknij „Udostępnij” i wybierz „Dodaj do ekranu początkowego”.
