@@ -75,7 +75,7 @@
       --bottom: env(safe-area-inset-bottom, 0px);
     }
     [hidden] { display: none !important }
-    #install {
+    #install, #connect {
       position: fixed;
       inset: 0;
       overflow: auto;
@@ -90,12 +90,17 @@
       #app { bottom: auto; height: 100vh; height: 100lvh }
       dialog::backdrop { bottom: auto; height: 100vh; height: 100lvh }
     }
-    #install .wrap { padding-block: 32px }
+    :is(#install, #connect) .wrap { padding-block: 32px }
     #install ol { list-style: none; padding: 0 }
     #install li { display: flex; align-items: center; gap: 12px }
     #install li svg { color: #ff84b4 }
     #install p { margin-block: 24px }
     #install a { color: inherit; font-size: 13px }
+    #connect form { display: grid; gap: 16px; min-height: 100%; align-content: center }
+    #connect :is(h1, p) { margin: 0 }
+    #connect label { display: grid; gap: 6px; font-size: 13px; color: #b5cdd6 }
+    #connect input { color: white; background: #103442; border-color: #72919d }
+    #connect small { color: #b5cdd6 }
     .backup textarea {
       display: block;
       width: 100%;
@@ -141,6 +146,8 @@
       touch-action: manipulation;
     }
     input, select { font-size: 16px; width: 100%; border: 1px solid var(--line) }
+    /* iOS dolicza odstępy do szerokości pola godziny, więc pola nachodziły na siebie i wychodziły z karty. */
+    @supports (-webkit-touch-callout: none) { input[type=time] { appearance: none } }
     button {
       display: inline-flex;
       align-items: center;
@@ -213,7 +220,7 @@
     .quick .hue-title::before { width: 9px; height: 9px; margin-right: 6px; border-radius: 3px }
     .risk { border-radius: 12px; color: var(--warn); background: var(--warn-soft); margin-bottom: 8px; padding: 7px 10px; font-size: 13px }
     .quick .risk { font-size: 12px; padding: 4px 8px; margin-bottom: 4px }
-    .recap { margin-bottom: 12px }
+    .recap, .differences { margin-bottom: 12px }
     .recap .row { padding-block: 3px }
     .streak { gap: 3px; font: 700 16px var(--display) }
     .streak { color: var(--muted) }
@@ -403,6 +410,13 @@
     .bridge.ok .chip { background: var(--good-soft); color: var(--good) }
     .bridge.blad .chip { background: var(--warn-soft); color: var(--warn) }
     .bridge small { display: block; margin-top: 3px }
+    [data-sync-line].problem { color: var(--warn) }
+    [data-sync-line=header] { display: block; margin-top: 4px; text-align: right }
+    .difference + .difference { border-top: 1px solid var(--line); padding-top: 12px }
+    .difference h3 { margin-bottom: 8px; overflow-wrap: anywhere }
+    .difference .actions { align-items: stretch }
+    .difference button { flex: 1 1 0; flex-direction: column; gap: 3px; padding: 9px; overflow-wrap: anywhere }
+    .difference button small { display: flex; align-items: center; gap: 4px; color: inherit }
     @media (max-width: 384px) {
       .wrap { padding-inline: 10px }
       article, .panel { padding: 13px }
@@ -424,9 +438,20 @@
         <li><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8m-4-4v8"/></svg><span>2. Wybierz „Dodaj do ekranu początkowego”.</span></li>
         <li><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 6"/></svg><span>3. Zostaw włączone „Otwórz jako aplikację” i stuknij „Dodaj”.</span></li>
       </ol>
-      <p>Dane zapisują się tylko w zainstalowanej aplikacji na tym telefonie.</p>
+      <p>Dane zapisują się w zainstalowanej aplikacji, a nie w Safari. Po połączeniu z Makiem zobaczysz je też na komputerze.</p>
+      <p id="mac-hint" hidden>Na komputerze otwórz <a href="http://127.0.0.1:7697/nawyki/">http://127.0.0.1:7697/nawyki/</a>. Tam Nawyki łączą się z telefonem.</p>
       <a id="browser-mode" href="./">Używaj w przeglądarce mimo to</a>
     </div>
+  </section>
+  <section id="connect" hidden>
+    <form class="wrap" autocomplete="off">
+      <div class="brand"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 6"/></svg></span>Nawyki</div>
+      <h1></h1>
+      <p role="status"></p>
+      <label>Hasło<input type="password" autocomplete="off"></label>
+      <button class="primary finish">Połącz</button>
+      <small>Telefon łączy się w Ustawieniach, w części Połączenie z Makiem.</small>
+    </form>
   </section>
   <div id="app" hidden>
     <div id="notice" role="status"></div>
@@ -435,19 +460,507 @@
   </div>
   <dialog id="restore-dialog" class="panel" aria-labelledby="restore-title">
     <h2 id="restore-title">Przywrócić dane z kopii?</h2>
-    <p>Ta operacja zastąpi całą historię i ustawienia w aplikacji.</p>
+    <p>Ta operacja zastąpi całą historię i ustawienia w aplikacji<span id="restore-everywhere" hidden>, także na drugim urządzeniu</span>.</p>
     <form method="dialog" class="actions">
       <button value="cancel" autofocus>Anuluj</button>
       <button value="restore" class="primary">Zastąp dane</button>
     </form>
   </dialog>
   <script src="./storage.js"></script>
+  <script data-kopia="sync.js">
+/*
+ * Synchronizacja telefonu z komputerem przez usługę na Macu (nawyki-most, POST /sync/<aplikacja>).
+ *
+ * Źródło: nawyki-most/klient/sync.js. Nawyki i Cele mają w index.html wklejoną kopię, żeby strona
+ * i ten kod zawsze były w tej samej wersji. Zmieniaj źródło, a kopie wstawia `node klient/wstaw.mjs`.
+ *
+ * Dane aplikacji to dokumenty {ścieżka: obiekt}. Urządzenie pamięta bazę, czyli dokumenty z ostatniej
+ * synchronizacji, i z trzech wersji (baza, moja, tamta) składa jedną: różne pola łączą się same, liczniki
+ * sumują przyrosty, a wpis usunięty tu i zmieniony tam zostaje. Gdy oba urządzenia wpisały w to samo pole
+ * co innego, wygrywa telefon, a druga wartość czeka na liście różnic. Nic nie znika po cichu.
+ */
+const Sync = (() => {
+  'use strict';
+
+  const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  // Kolejność kluczy i pola bez wartości nie mają znaczenia.
+  function canon(value) {
+    if (Array.isArray(value)) return `[${value.map(canon).join()}]`;
+    if (!isObject(value)) return JSON.stringify(value) ?? 'null';
+    return `{${Object.keys(value).filter(key => value[key] !== undefined).sort()
+      .map(key => `${JSON.stringify(key)}:${canon(value[key])}`).join()}}`;
+  }
+  const same = (a, b) => a === b || canon(a) === canon(b);
+  const copy = data => JSON.parse(JSON.stringify(data));
+
+  /* Zasady łączenia pól. `empty` to wartość pola, którego brakuje albo którego nikt jeszcze nie ustawił. */
+  const value = (empty = null) => ({kind: 'value', empty});
+  const counter = (min = 0, max = Infinity) => ({kind: 'counter', empty: 0, min, max});
+  const set = () => ({kind: 'set', empty: []});
+  const amounts = () => ({kind: 'amounts', empty: []});
+  const latest = () => ({kind: 'latest', empty: null});
+  const list = (key, fields, fix = entry => entry) => ({kind: 'list', empty: [], key, fields, fix});
+
+  const goals = (fields, fix) => ({
+    fields: {cele: list('id', fields, fix), pominiete: value(false), zmieniono: latest()},
+    // Dzień z celami nie jest pominięty, nawet gdy drugie urządzenie zdążyło go pominąć.
+    fix: data => data.cele?.length ? {...data, pominiete: false} : data
+  });
+  const habits = {
+    config: {fields: {
+      od: value(8), do: value(22), celPobudki: value('06:30'), celSpania: value('23:00'), wylaczoneCalkiem: value(false),
+      pytanieOCele: value(true), celibatEtykiety: value({}), higienaPunkty: value([]),
+      podsumowanieTygodnia: latest(), migracjaPobudki: latest(), migracjaHigieny: latest()
+    }},
+    days: {fields: {
+      woda: counter(), wodaMl: amounts(), wstawanie: counter(), posilki: counter(0, 3), rozciaganie: counter(0, 1),
+      pamietnik: counter(0, 1), tabletki: value(false), bialko: value(false), kolagen: value(false),
+      checkins: set(), drzemki: set(), drzemkaSnu: latest(), zmieniono: latest()
+    }},
+    // Decyzja „co dalej” ma sens tylko przy celu, który się nie udał.
+    'cele-dnia': goals({}, goal => ['czesciowo', 'nie'].includes(goal.stan) ? goal : {...goal, decyzja: null}),
+    'cele-tygodnia': goals({razy: value(1), reczne: counter(-Infinity)})
+  };
+  const wish = {
+    // Po wpisie schowanym w sejfie zostaje znacznik {secret: true}. Cudza edycja nie może go odsłonić.
+    wins: data => data?.secret === true,
+    fields: {
+      kind: value('cel'), title: value(''), why: value(''), unit: value(''), secret: value(false),
+      steps: list('t', {done: value(false)}), log: set()
+    }
+  };
+  const schemas = {
+    nawyki: path => habits[path.split('/')[0]] || {},
+    // Sejf jest zaszyfrowany, więc da się go wziąć tylko w całości.
+    cele: path => path === 'sejf' ? {whole: true} : wish
+  };
+
+  // Powtórzony klucz (dwa takie same kroki) dostaje dopisek, żeby żaden wpis nie wypadł.
+  function indexItems({key}, items) {
+    const index = new Map();
+    for (const entry of Array.isArray(items) ? items : []) {
+      let id = String(entry?.[key]);
+      while (index.has(id)) id += '\u0001';
+      index.set(id, entry);
+    }
+    return index;
+  }
+  // `pole` to droga do wartości w dokumencie, np. ['waga'] albo ['cele', id, 'tekst'].
+  function readField(rules, data, [name, ...rest]) {
+    if (name === undefined) return data;
+    const rule = rules.fields?.[name], found = data?.[name];
+    if (!rest.length) return found === undefined ? rule?.empty ?? null : found;
+    const entry = indexItems(rule, found).get(rest[0]);
+    return entry && readField(rule, entry, rest.slice(1));
+  }
+  function writeField(rules, data, [name, ...rest], next) {
+    if (name === undefined) return next;
+    if (!rest.length) return {...data, [name]: next};
+    const rule = rules.fields[name];
+    return {...data, [name]: [...indexItems(rule, data[name])].map(([id, entry]) =>
+      id === rest[0] ? rule.fix(writeField(rule, entry, rest.slice(1), next)) : entry)};
+  }
+
+  /*
+   * Składa dokument z trzech wersji. `base` undefined znaczy, że nie wiadomo, od czego obie strony zaczęły
+   * (pierwsze połączenie), a null, że przy ostatniej synchronizacji tego dokumentu nie było.
+   */
+  function merge(rules, base, mine, theirs, phone) {
+    const differences = [], known = base !== undefined;
+    const pick = (at, my, their) => {
+      differences.push({pole: at, moje: my, tamte: their});
+      return phone ? my : their;
+    };
+    // Dwa identyczne dokumenty to ten sam zapis, a nie dwa kliknięcia. Te różniłby czas zmiany.
+    if (same(mine, theirs)) return {data: mine, differences};
+    if (known && same(mine, base)) return {data: theirs, differences};
+    if (known && same(theirs, base)) return {data: mine, differences};
+    if (rules.wins?.(mine) || rules.wins?.(theirs)) {
+      const [data, lost] = rules.wins(mine) ? [mine, theirs] : [theirs, mine];
+      // Zmiana zrobiona w tym czasie po drugiej stronie czeka na liście. `telefon` to tu zawsze obowiązująca wersja.
+      if (lost) differences.push({pole: [], moje: phone ? data : lost, tamte: phone ? lost : data});
+      return {data, differences};
+    }
+    if (mine === null || theirs === null) return {data: mine ?? theirs, differences};
+    if (rules.whole) return {data: pick([], mine, theirs), differences};
+    const merged = mergeFields(rules, known ? base ?? {} : undefined, mine, theirs, []);
+    const data = rules.fix ? rules.fix(merged) : merged;
+    // Dokument połączony z dwóch zmian to nowy zapis. Bez własnego czasu dwa różne kliknięcia, dołączone
+    // na dwóch urządzeniach do tej samej trzeciej zmiany, wyglądałyby jak jedno.
+    const now = new Date().toISOString();
+    if (now > data.zmieniono && !same(data, mine) && !same(data, theirs)) data.zmieniono = now;
+    return {data, differences};
+
+    function mergeFields({fields = {}}, before, my, their, at) {
+      const result = {};
+      for (const name of new Set([...Object.keys(my), ...Object.keys(their)])) {
+        const rule = fields[name] || value();
+        const field = source => source[name] === undefined ? rule.empty : source[name];
+        result[name] = mergeField(rule, before && field(before), field(my), field(their), [...at, name]);
+      }
+      return result;
+    }
+    function mergeField(rule, b, m, t, at) {
+      const known = b !== undefined;
+      const items = part => Array.isArray(part) ? part : [];
+      if (known && same(m, b)) return t;
+      if (known && same(t, b)) return m;
+      if (rule.kind === 'counter') {
+        const [was, my, their] = [b, m, t].map(n => Number.isFinite(n) ? n : 0);
+        if (!known) return Math.max(my, their);
+        // Starsze dane mogą przekraczać dzisiejszy limit. Łączenie ich nie obcina.
+        return Math.max(rule.min, Math.min(their + my - was, Math.max(rule.max, was, my, their)));
+      }
+      if (rule.kind === 'set') {
+        const [was, my, their] = [b, m, t].map(part => new Set(items(part)));
+        return [...new Set([...their, ...my])].filter(entry => !was.has(entry) || (my.has(entry) && their.has(entry))).sort();
+      }
+      if (rule.kind === 'amounts') {
+        // Porcje mogą się powtarzać, więc liczy się, ile razy każda wystąpiła.
+        const count = (part, entry) => items(part).filter(other => other === entry).length;
+        const all = [...items(t), ...items(m)];
+        const left = new Map(all.map(entry => [entry, known ? count(t, entry) + count(m, entry) - count(b, entry) :
+          Math.max(count(t, entry), count(m, entry))]));
+        return all.filter(entry => {
+          left.set(entry, left.get(entry) - 1);
+          return left.get(entry) >= 0;
+        });
+      }
+      if (rule.kind === 'latest') return m === null || t > m ? t : m;
+      if (rule.kind === 'list') {
+        const [was, my, their] = [b, m, t].map(part => indexItems(rule, part));
+        const result = [];
+        for (const id of new Set(phone ? [...my.keys(), ...their.keys()] : [...their.keys(), ...my.keys()])) {
+          const old = was.get(id), first = my.get(id), second = their.get(id);
+          if (first && second) result.push(rule.fix(mergeFields(rule, old, first, second, [...at, id])));
+          // Usunięte po jednej stronie znika, chyba że druga zdążyła je w tym czasie zmienić.
+          else if (!old || !same(first || second, old)) result.push(first || second);
+        }
+        return result;
+      }
+      if (same(m, t)) return m;
+      // Wartość domyślna ustępuje wpisanej.
+      if (!known && same(m, rule.empty)) return t;
+      if (!known && same(t, rule.empty)) return m;
+      return pick(at, m, t);
+    }
+  }
+
+  /*
+   * Silnik wymiany.
+   * link() -> {adres, haslo} albo null; read() -> zapisane dokumenty albo null, gdy nie da się ich teraz odczytać;
+   * write({ścieżka: dokument albo null}) zapisuje od razu i rzuca wyjątek, gdy się nie uda;
+   * run(zadanie) pozwala aplikacji najpierw dokończyć własne zapisy; onChange() - zmienił się stan albo różnice.
+   * Aplikacja trzyma dane w localStorage pod kluczem `<name>:dane` i tworzy silnik dopiero po ich wczytaniu.
+   */
+  function create({name, phone, link, read, write, run = task => task(), onChange = () => {}, host = window}) {
+    const storageKey = `${name}:sync`, schemat = 1, rules = schemas[name];
+    const newId = () => [...host.crypto.getRandomValues(new Uint8Array(12))].map(n => n.toString(16).padStart(2, '0')).join('');
+    const blank = () => ({urzadzenie: newId(), epoka: null, wersja: 0, baza: {}, paczka: null, roznice: [], odmowa: false,
+      kiedy: null, telefon: null});
+    let state = blank(), stored = null;
+    let dirty = true, problem = '', waiting = false, shown = '', outdated = new Set();
+    let running = null, again = false, timer, request = null, hiddenAt = 0;
+    const visible = () => host.document?.visibilityState !== 'hidden';
+    // Aplikacja mogła już narysować „Zapisuję...”, więc po wymianie odświeży się nawet wtedy, gdy stan wróci do poprzedniego.
+    function markDirty() {
+      dirty = true;
+      shown = '';
+    }
+
+    // Inna karta mogła w międzyczasie zsynchronizować tę samą pamięć.
+    function load() {
+      const raw = host.localStorage.getItem(storageKey);
+      if (raw === stored) return;
+      let saved = null;
+      try { saved = JSON.parse(raw); } catch { /* Uszkodzony stan: łączymy się jak pierwszy raz, bez utraty danych. */ }
+      state = isObject(saved) && isObject(saved.baza) && Array.isArray(saved.roznice) ? {...blank(), ...saved} : blank();
+      stored = raw;
+      markDirty();
+    }
+    function save(next) {
+      const raw = JSON.stringify(next);
+      host.localStorage.setItem(storageKey, raw);
+      stored = raw;
+      state = next;
+    }
+    function documents() {
+      const docs = read();
+      if (!docs) throw Object.assign(new Error('Nie można odczytać danych'), {problem: 'pamiec'});
+      return copy(docs);
+    }
+
+    function collect() {
+      load();
+      if (dirty && state.epoka && !state.paczka) {
+        const docs = documents(), zmiany = [];
+        for (const sciezka of new Set([...Object.keys(state.baza), ...Object.keys(docs)])) {
+          const [wersja, before] = state.baza[sciezka] || [0, null];
+          const dane = docs[sciezka] ?? null;
+          if (!same(dane, before)) zmiany.push({sciezka, wersja, dane});
+        }
+        // Paczkę zapisujemy przed wysłaniem. Bez odpowiedzi pójdzie jeszcze raz pod tym samym numerem.
+        if (zmiany.length) save({...state, paczka: {id: newId(), zmiany}});
+        else dirty = false;
+      }
+      return {schemat, urzadzenie: state.urzadzenie, rola: phone ? 'telefon' : 'komputer', epoka: state.epoka,
+        od: state.wersja, paczka: state.paczka};
+    }
+
+    // Zwraca true, gdy trzeba sprawdzić, czy zostało coś do wysłania.
+    function apply(answer, sent) {
+      load();
+      if (state.epoka !== sent.epoka || state.wersja !== sent.od) return true;
+      const first = answer.odNowa || sent.epoka === null, before = state;
+      // Główna baza jest w telefonie, więc komputer nie zakłada wspólnych danych, tylko na nie czeka.
+      waiting = !phone && first && !answer.telefon;
+      state = {...state, kiedy: new Date().toISOString(), ...(!waiting && {telefon: answer.telefon})};
+      if (waiting || (!first && !sent.paczka && !answer.dokumenty.length)) return false;
+
+      const next = {...state, epoka: answer.epoka, wersja: answer.wersja, baza: first ? {} : {...state.baza}, paczka: null};
+      for (const {sciezka, dane} of !first && sent.paczka ? sent.paczka.zmiany : []) {
+        if (Object.hasOwn(answer.przyjete, sciezka)) next.baza[sciezka] = [answer.przyjete[sciezka], dane];
+      }
+      // Usługa straciła dane i zaczęła od nowa. Telefon wysłał swoje, więc tam, gdzie na pewno znał naszą bazę,
+      // jest ona dalej wspólnym początkiem. Bez tego wróciłoby to, co w tym czasie cofnął albo usunął.
+      const known = first && !phone && before.telefon?.urzadzenie === answer.telefon?.urzadzenie ? before.telefon?.ma : undefined;
+      const common = sciezka => {
+        if (!first) return next.baza[sciezka]?.[1] ?? null;
+        const [version, dane] = before.baza[sciezka] || [];
+        return version <= known ? dane : undefined;
+      };
+      const docs = documents(), changes = {}, undo = {}, fresh = [];
+      for (const {sciezka, wersja, dane} of answer.dokumenty) {
+        const mine = docs[sciezka] ?? null;
+        const {data, differences} = merge(rules(sciezka), common(sciezka), mine, dane, phone);
+        next.baza[sciezka] = [wersja, dane];
+        if (!same(data, mine)) {
+          changes[sciezka] = data;
+          undo[sciezka] = mine;
+        }
+        for (const {pole, moje, tamte} of differences) {
+          fresh.push({id: newId(), sciezka, pole, telefon: phone ? moje : tamte, komputer: phone ? tamte : moje});
+        }
+      }
+      next.roznice = [...open().flatMap(entry => {
+        const {sciezka, pole, telefon, komputer} = entry;
+        // Drugiej wersji sejfu ani schowanego wpisu nie da się odtworzyć, więc żadna nie zastępuje poprzedniej.
+        if (!pole.length) return [entry];
+        if (fresh.some(other => other.sciezka === sciezka && same(other.pole, pole))) return [];
+        if (!Object.hasOwn(changes, sciezka)) return [entry];
+        const current = disputed(sciezka, changes[sciezka], pole);
+        if (current !== undefined && same(current, telefon)) return [entry];
+        // Komputer zmienia tę wartość świadomie. Telefon nie widział drugiej wersji, więc sprawa zostaje otwarta.
+        return phone || current === undefined || same(current, komputer) ? [] : [{...entry, telefon: current}];
+      }), ...fresh];
+      const changed = Object.keys(changes).length > 0;
+      // Dane i baza muszą zmienić się razem. Inaczej następna synchronizacja policzyłaby coś dwa razy.
+      try {
+        // Aplikacja dostaje kopie. Gdyby zmieniała obiekty z bazy, jej zmiany nie różniłyby się od bazy i nikt by ich nie wysłał.
+        if (changed) write(copy(changes));
+        save(next);
+      } catch (cause) {
+        // Cofamy także wtedy, gdy zawiódł sam zapis: mógł się udać, a wyjątek przyszedł dopiero z rysowania ekranu.
+        try { if (changed) write(copy(undo)); } catch { /* Nie ma czego cofać. */ }
+        throw cause;
+      }
+      markDirty();
+      return true;
+    }
+
+    async function post({adres, haslo}, body) {
+      const text = JSON.stringify(body), controller = new AbortController();
+      const mine = request = {controller, start: Date.now()};
+      const limit = time => host.setTimeout(() => controller.abort(), time);
+      let timeout = limit(text.length > 100000 ? 60000 : 8000);
+      try {
+        const token = btoa(String.fromCharCode(...new TextEncoder().encode(haslo)))
+          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const response = await host.fetch(`${adres}/sync/${name}`, {
+          method: 'POST', headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'}, body: text,
+          cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: controller.signal,
+          // Zmiana zrobiona tuż przed wyjściem ma dojść, mimo że aplikacja już zasypia. Limit przeglądarki to 64 KB.
+          ...(!visible() && text.length < 30000 && {keepalive: true})
+        });
+        if (!response.ok) throw Object.assign(new Error('Usługa odmówiła'), {status: response.status});
+        // Mac odpowiada, a pierwsze pobranie wszystkich danych na wolnym łączu może trochę potrwać.
+        host.clearTimeout(timeout);
+        timeout = limit(60000);
+        const answer = await response.json();
+        if (!isObject(answer) || typeof answer.epoka !== 'string' || !Number.isInteger(answer.wersja) || !isObject(answer.przyjete) ||
+            !Array.isArray(answer.dokumenty) || !answer.dokumenty.every(doc => typeof doc?.sciezka === 'string' &&
+              Number.isInteger(doc.wersja) && (doc.dane === null || isObject(doc.dane)))) {
+          throw Object.assign(new Error('Niezrozumiała odpowiedź'), {status: 500});
+        }
+        return answer;
+      } finally {
+        host.clearTimeout(timeout);
+        if (request === mine) request = null;
+      }
+    }
+
+    async function exchange(lock) {
+      const connection = link();
+      // Tę samą pamięć synchronizuje właśnie inna karta.
+      if (lock === null || !connection) return;
+      for (let round = 0, confirm = false; round < 8; round++) {
+        const body = await run(collect);
+        if (round && !body.paczka && !confirm) break;
+        const answer = await post(connection, body);
+        if (!same(connection, link())) return;
+        if (!await run(() => apply(answer, body))) break;
+        // Komputer ruszy dopiero, gdy usługa wie, że telefon ma już jej odpowiedź.
+        confirm = body.epoka !== answer.epoka;
+      }
+      problem = '';
+    }
+    async function work() {
+      try {
+        load();
+        if (!link() || state.odmowa) return;
+        const locks = host.navigator?.locks;
+        await (locks ? locks.request(storageKey, {ifAvailable: true}, exchange) : exchange());
+      } catch (cause) {
+        problem = cause.problem || {401: 'haslo', 409: 'stara', 429: 'blokada', 503: 'wylaczone'}[cause.status] ||
+          (cause.status ? 'usluga' : cause.name === 'QuotaExceededError' ? 'pamiec' : 'siec');
+        // Złego hasła nie próbujemy w kółko, bo usługa zablokowałaby też drugie urządzenie.
+        if (problem === 'haslo') {
+          try { save({...state, odmowa: true}); } catch { state.odmowa = true; }
+        }
+      }
+    }
+    function now() {
+      if (running) {
+        again = true;
+        return running;
+      }
+      host.clearTimeout(timer);
+      running = work().then(() => {
+        running = null;
+        if (again) {
+          again = false;
+          return now();
+        }
+        schedule();
+        notify();
+      });
+      return running;
+    }
+    function schedule() {
+      host.clearTimeout(timer);
+      if (visible() && link() && !state.odmowa) timer = host.setTimeout(now, waiting ? 3000 : problem ? 15000 : 5000);
+    }
+    function notify() {
+      const {kiedy, ...visible} = status(), next = JSON.stringify([visible, open()]);
+      if (next === shown) return;
+      shown = next;
+      onChange();
+    }
+
+    // Wartość pola, o które chodzi w różnicy. Schowany wpis nie ma żadnej, bo druga wersja zostałaby poza sejfem.
+    const disputed = (sciezka, doc, pole) =>
+      doc && !rules(sciezka).wins?.(doc) ? readField(rules(sciezka), doc, pole) : undefined;
+    /* Różnica jest aktualna, dopóki w polu stoi wartość z telefonu. Cały dokument (sejf, schowany wpis) czeka zawsze. */
+    function open() {
+      const docs = state.roznice.length ? read() : null;
+      const current = ({sciezka, pole, telefon}) => {
+        const found = disputed(sciezka, docs[sciezka], pole);
+        return !pole.length || (found !== undefined && same(found, telefon));
+      };
+      // Bez danych, np. w trakcie zapisu, obowiązuje poprzednia odpowiedź. Inaczej załatwiona różnica mignęłaby na ekranie.
+      if (docs) outdated = new Set(state.roznice.filter(entry => !current(entry)).map(entry => entry.id));
+      return state.roznice.filter(entry => !outdated.has(entry.id));
+    }
+    // Wybór wartości z komputera to zwykła zmiana, więc trafi na drugie urządzenie.
+    async function choose(id, side) {
+      await run(() => {
+        load();
+        const found = state.roznice.find(entry => entry.id === id);
+        if (!found) return;
+        const {sciezka, pole, komputer} = found, doc = documents()[sciezka] ?? null;
+        if (side === 'komputer' && (doc || !pole.length)) write(copy({[sciezka]: writeField(rules(sciezka), doc, pole, komputer)}));
+        save({...state, roznice: state.roznice.filter(entry => entry.id !== id)});
+      });
+      touch();
+      notify();
+    }
+
+    function status() {
+      const place = phone ? 'w telefonie' : 'w tej przeglądarce';
+      const stan = !link() ? 'brak' : state.odmowa ? 'haslo' : problem ? 'blad' : waiting ? 'czeka' : state.epoka ? 'ok' : 'laczy';
+      const time = state.kiedy && new Date(state.kiedy).toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
+      const sent = !dirty && !state.paczka;
+      const tekst = {
+        brak: 'Niepołączone z Makiem.', haslo: 'Hasło do Maca jest złe. Wpisz je jeszcze raz.',
+        czeka: 'Czekam na dane z telefonu.', laczy: 'Łączę z Makiem...',
+        ok: phone ? `Zsynchronizowane${time ? ` o ${time}` : ''}.` : !sent ? 'Zapisuję...' :
+          state.telefon?.wersja >= state.wersja ? 'Telefon ma wszystkie zmiany.' : 'Telefon pobierze zmiany, gdy otworzysz na nim aplikację.',
+        blad: {
+          siec: `${phone ? 'Mac' : 'Usługa na Macu'} nie odpowiada. Zmiany czekają ${place} i dołączą same.`,
+          stara: 'Ta wersja aplikacji jest za stara, żeby się synchronizować. Zamknij ją i otwórz ponownie.',
+          wylaczone: 'Połączenie jest wyłączone na Macu.', blokada: 'Mac chwilowo odrzuca połączenia. Spróbuję ponownie.',
+          pamiec: `Brakuje miejsca na dane ${phone ? 'w telefonie' : 'w przeglądarce'}. Zmiany nie przechodzą między urządzeniami.`,
+          usluga: `Usługa na Macu zgłosiła błąd. Zmiany czekają ${place} i dołączą same.`
+        }[problem]
+      }[stan];
+      // `uwaga`: samo nie minie, więc aplikacja pokazuje to od razu. `gotowe`: to urządzenie ma już wspólne dane, choćby teraz
+      // nie było połączenia. `kiedy`: ostatni udany kontakt z Makiem.
+      const uwaga = stan === 'haslo' || (stan === 'blad' && ['pamiec', 'stara'].includes(problem));
+      return {stan, tekst, uwaga, gotowe: state.epoka !== null, kiedy: state.kiedy};
+    }
+
+    function start() {
+      host.document?.addEventListener('visibilitychange', () => {
+        if (!visible()) {
+          hiddenAt = Date.now();
+          host.clearTimeout(timer);
+          if (dirty) now();
+          return;
+        }
+        // Zapytanie sprzed uśpienia aplikacji może wisieć bez końca. Powtórka niczego nie policzy dwa razy.
+        if (request && request.start < hiddenAt) request.controller.abort();
+        now();
+      });
+      for (const event of ['focus', 'pageshow', 'online']) host.addEventListener?.(event, () => now());
+      host.addEventListener?.('storage', event => {
+        if (event.key !== storageKey) markDirty();
+      });
+      return now();
+    }
+    // Aplikacja zapisała coś lokalnie. Krótka zwłoka zbiera serię kliknięć w jedną paczkę.
+    function touch() {
+      markDirty();
+      host.clearTimeout(timer);
+      timer = host.setTimeout(now, visible() ? 400 : 0);
+    }
+    // Nowe hasło albo adres.
+    function relink() {
+      problem = '';
+      waiting = false;
+      try { save({...state, odmowa: false}); } catch { state.odmowa = false; }
+      return now();
+    }
+    try {
+      // Dane aplikacji zniknęły, a stan synchronizacji został. Bez tego ich brak wyglądałby jak usunięcie wszystkiego.
+      if (host.localStorage.getItem(`${name}:dane`) === null) host.localStorage.removeItem(storageKey);
+      load();
+    } catch { problem = 'pamiec'; }
+    return {start, now, touch, relink, status, choose, differences: open};
+  }
+
+  return {same, merge, schemas, create};
+})();
+</script>
   <script>
   {
     const app = document.querySelector('#app');
     const main = document.querySelector('main');
     const footer = document.querySelector('footer');
     const notice = document.querySelector('#notice');
+    // Na komputerze aplikację podaje usługa z Maca. Zwykła przeglądarka komputera nie synchronizuje, żeby jej wpisy nie trafiły do telefonu.
+    const onMac = location.hostname === '127.0.0.1' && location.pathname.startsWith('/nawyki/');
+    const phone = navigator.maxTouchPoints > 1 || /iPhone|iPad|Android/.test(navigator.userAgent);
+    const macPage = 'http://127.0.0.1:7697/nawyki/';
     // Identyfikatory zakładek są zapisane w stanie sesji.
     const tabs = {
       0: {name: 'Dziś', icon: 'today'},
@@ -604,7 +1117,8 @@
     }
     // Cele dnia i tygodnia. Uszkodzony wpis czytamy tolerancyjnie, kopię sprawdzamy ściśle.
     // Limit dotyczy celów do zrobienia. Zrobione zostają w dniu, więc zapis mieści ich więcej.
-    const goalLimit = 3, goalCap = 10, goalTextLimit = 120, goalTimeLimit = 40, weeklyReserve = 2;
+    // Po połączeniu telefonu z komputerem może ich przybyć. Odczyt mieści wszystkie, żeby żaden nie zniknął.
+    const goalLimit = 3, goalCap = 10, goalStore = 40, goalTextLimit = 120, goalTimeLimit = 40, weeklyReserve = 2;
     const goalStates = {zrobione: 'Zrobione', czesciowo: 'Częściowo', nie: 'Nie'};
     const goalDecisions = {przenies: 'Przenieś na jutro', odpusc: 'Odpuść'};
     const weekGoalStates = ['zrobione', 'odpuszczone'];
@@ -631,7 +1145,7 @@
       const data = isObject(value) ? value : {};
       const seen = new Set();
       for (const [index, goal] of (Array.isArray(data.cele) ? data.cele : []).entries()) {
-        if (result.cele.length === goalCap) break;
+        if (result.cele.length === goalStore) break;
         if (!isObject(goal) || typeof goal.tekst !== 'string' || !cleanText(goal.tekst)) continue;
         const id = isGoalId(goal.id) && !seen.has(goal.id) ? goal.id : 'naprawiony-' + index;
         seen.add(id);
@@ -665,7 +1179,7 @@
       const {zmieniono, ...rest} = data;
       if (Object.hasOwn(data, 'zmieniono') && !isTimestamp(zmieniono)) return false;
       if (!sameKeys(rest, Object.keys(base)) || (daily ? data.dzien !== base.dzien : data.tydzien !== base.tydzien) ||
-          typeof data.pominiete !== 'boolean' || !Array.isArray(data.cele) || data.cele.length > goalCap) return false;
+          typeof data.pominiete !== 'boolean' || !Array.isArray(data.cele) || data.cele.length > goalStore) return false;
       return data.cele.every(goal => isObject(goal) && isGoalId(goal.id) && isGoalText(goal.tekst, goalTextLimit) &&
         (daily ? sameKeys(goal, ['id','tekst','pora','tydzien','stan','decyzja']) &&
           (goal.pora === null || isGoalText(goal.pora, goalTimeLimit)) &&
@@ -678,7 +1192,7 @@
     }
 
     const db = createLocalDatabase();
-    const storageMessage = 'Pamięć lokalna jest niedostępna. Sprawdź wolne miejsce i ustawienia prywatności Safari.';
+    const storageMessage = `Pamięć lokalna jest niedostępna. Sprawdź wolne miejsce i ustawienia prywatności ${onMac ? 'przeglądarki' : 'Safari'}.`;
     let lastBackup = null, backupStatus = '', pendingRestore;
     let error = '', daysReady = false, configReady = false, goalsReady = 0;
     let now = new Date(), today = logical(now), cfg = defaults;
@@ -725,7 +1239,8 @@
       Object.assign(q.pending, patch);
       q.failed = '';
       clearTimeout(q.timer);
-      q.timer = setTimeout(() => flush(path), immediate ? 0 : 400);
+      // Na komputerze to samo może być otwarte w drugim oknie, a jego zmiana weszłaby między kliknięcie a zapis.
+      q.timer = setTimeout(() => flush(path), immediate || onMac ? 0 : 400);
       render();
     }
 
@@ -751,6 +1266,7 @@
       try {
         db.doc(path).set(merge(path, q.sending));
         q.sending = null;
+        sync.touch();
         if (Object.keys(q.pending).length) {
           clearTimeout(q.timer);
           q.timer = setTimeout(() => flush(path), 400);
@@ -1050,7 +1566,7 @@
     }
 
     // Adres i hasło do Maca leżą poza bazą i kopią zapasową.
-    const bridgeKey = 'nawyki:most', draftKey = 'nawyki:szkic', saidKey = 'nawyki:teksty';
+    const bridgeKey = 'nawyki:most', otherBridgeKey = 'cele:most', draftKey = 'nawyki:szkic', saidKey = 'nawyki:teksty';
     function readStored(name) {
       try { return JSON.parse(localStorage.getItem(name)); } catch { return null; }
     }
@@ -1070,9 +1586,10 @@
       } catch { return null; }
     }
     function readBridge() {
-      const data = readStored(bridgeKey);
+      // Na komputerze adres jest znany, a hasło może pochodzić z Celów: to ta sama przeglądarka i ta sama usługa.
+      const data = readStored(bridgeKey) || (onMac ? readStored(otherBridgeKey) : null);
       if (!isObject(data) || typeof data.adres !== 'string' || typeof data.haslo !== 'string' || !data.haslo) return null;
-      const adres = bridgeAddress(data.adres);
+      const adres = onMac ? location.origin : bridgeAddress(data.adres);
       return adres && {adres, haslo: data.haslo};
     }
     async function askBridge({adres, haslo}, path, limit, signal, body) {
@@ -1151,7 +1668,8 @@
     const bridgeResult = answer => bridgeAlive(answer) ? setBridge('ok') : setBridge('blad', bridgeProblem(answer), answer.status === 401);
     async function checkBridge() {
       const bridge = readBridge();
-      if (!bridge || document.hidden || planRequest || bridgeState.trwa || Date.now() - bridgeState.kiedy < 60000) return;
+      // Złego hasła nie powtarzamy, bo po kilku próbach usługa zablokowałaby oba urządzenia.
+      if (!bridge || document.hidden || planRequest || bridgeState.trwa || bridgeState.haslo || Date.now() - bridgeState.kiedy < 60000) return;
       const check = ++bridgeCheck;
       bridgeState.trwa = true;
       const answer = await askBridge(bridge, '/zdrowie', 4000);
@@ -1164,6 +1682,88 @@
       const [name, text] = bridgeLooks[stan];
       return {stan, name, text: bridgeState.tekst || text};
     }
+
+    // Telefon i komputer wymieniają się zmianami przez usługę na Macu. Zasady łączenia są w module Sync powyżej.
+    const sync = Sync.create({
+      name: 'nawyki', phone: !onMac,
+      link: () => onMac || phone ? readBridge() : null,
+      read() {
+        if (queues.size) return null;
+        try { return db.readBackup().documents; } catch { return null; }
+      },
+      write(changes) {
+        const {documents} = db.readBackup();
+        for (const [path, data] of Object.entries(changes)) {
+          if (data === null) delete documents[path];
+          else documents[path] = data;
+        }
+        // Widok nie może policzyć niczego, dopóki nie dotrą wszystkie dokumenty.
+        restoring = true;
+        try { db.restore(documents); } finally { restoring = false; }
+        if (opened) setTimeout(renderSoon);
+      },
+      run(task) {
+        // Zapis może wywołać następny, np. automatyczny check-in.
+        for (let i = 0; i < 3; i++) for (const [path, q] of [...queues]) if (!q.failed) flush(path);
+        return task();
+      },
+      onChange() {
+        // Mac znowu odpowiada, więc nie czekamy minuty z ponownym sprawdzeniem Claude.
+        if (sync.status().stan === 'ok' && bridgeState.stan === 'blad') bridgeState.kiedy = 0;
+        opened ? renderSoon() : showConnect();
+      }
+    });
+    // Stan połączenia wpisujemy poza szablonem, żeby nie przerysowywał ekranu co minutę ani w trakcie pisania.
+    function fillStatus() {
+      const {stan, tekst, uwaga} = sync.status(), problem = stan === 'haslo' || stan === 'blad';
+      const panel = main.querySelector('[data-bridge-state]');
+      if (panel) {
+        const {stan, name, text} = problem ? {stan: 'blad', name: 'macBad', text: 'Brak połączenia'} : bridgeView();
+        const html = `<span class="chip">${icon(name, 26)}</span><div><strong id="bridge-status">${escapeHTML(text)}</strong>
+          ${readBridge() ? '<small data-sync-line="panel"></small>' : ''}</div>`;
+        panel.className = 'bridge ' + stan;
+        if (panel.dataset.bridgeState !== html) panel.innerHTML = panel.dataset.bridgeState = html;
+      }
+      const text = onMac || phone ? tekst : `Ta przeglądarka nie łączy się z telefonem. Na komputerze otwórz ${macPage}`;
+      for (const element of main.querySelectorAll('[data-sync-line]')) {
+        const header = element.dataset.syncLine === 'header';
+        const shown = header && stan === 'haslo' ? 'Hasło do Maca jest złe. Popraw je w Ustawieniach.' : text;
+        element.hidden = header && !onMac && !uwaga;
+        element.classList.toggle('problem', problem);
+        if (element.textContent !== shown) element.textContent = shown;
+      }
+    }
+    const differenceFields = {
+      waga: ['Waga', value => Number.isFinite(value) ? kg(value) + ' kg' : value], celibat: ['Celibat', celibatLabel],
+      pobudka: ['Pobudka', clockOf], spanie: ['Pójście spać', clockOf],
+      od: ['Początek check-inów', value => value + ':00'], do: ['Koniec check-inów', value => value + ':00'],
+      celPobudki: ['Cel pobudki'], celSpania: ['Cel pójścia spać'],
+      wylaczoneDo: ['Blokada wyłączona do', value => new Date(value).toLocaleString('pl-PL')],
+      tekst: ['Treść celu'], pora: ['Pora'], razy: ['Ile razy w tygodniu'],
+      stan: ['Wynik', value => goalStates[value] || 'Odpuszczone'], decyzja: ['Co dalej', value => goalDecisions[value]],
+      tydzien: ['Krok do celu tygodnia', value => [...remote.values()].flatMap(doc => doc.cele || []).find(goal => goal.id === value)?.tekst || 'Inny cel']
+    };
+    function differencesPanel() {
+      const list = sync.differences();
+      if (!list.length) return '';
+      const when = id => id === today ? 'dziś' : id === shift(today, -1) ? 'wczoraj' : label(id);
+      return `<section class="panel stack differences"><h2>Dwie różne wersje</h2>
+        <small>Telefon i komputer zmieniły to samo, zanim się połączyły. Na razie obowiązuje wersja z telefonu.</small>
+        ${list.map(({id, sciezka, pole, telefon, komputer}) => {
+          const [kind, date] = sciezka.split('/'), field = pole.at(-1);
+          const [name, show = value => value] = differenceFields[field] || [String(field ?? 'Wpis')];
+          const goal = pole.length > 1 && field !== 'tekst' ? local(sciezka).cele?.find(item => item.id === pole[1]) : null;
+          const title = `${name}${goal ? `: „${goal.tekst}”` : ''}${kind === 'config' ? '' : kind === 'cele-tygodnia' ? `, tydzień od ${label(date)}` : `, ${when(date)}`}`;
+          const button = (side, text, value) => {
+            const shown = value == null || value === '' ? 'brak' : show(value) ?? value;
+            return `<button data-difference="${id}" data-side="${side}" aria-pressed="${side === 'telefon'}">
+              <small>${side === 'telefon' ? icon('check',14) : ''}${text}</small>${escapeHTML(typeof shown === 'object' ? 'inna wersja' : shown)}</button>`;
+          };
+          return `<div class="difference"><h3>${escapeHTML(title)}</h3><div class="actions" role="group" aria-label="${escapeHTML(title)}">
+            ${button('telefon', 'Z telefonu', telefon)}${button('komputer', 'Z komputera', komputer)}</div></div>`;
+        }).join('')}</section>`;
+    }
+
     function streaksAtRisk() {
       const result = [];
       const weekend = [5,6,0].includes(dateOf(today).getDay());
@@ -1305,7 +1905,8 @@
       const active = now.getHours() >= cfg.od && now.getHours() <= cfg.do;
       // Pytanie pojawia się raz dziennie. Kolejne otwarcia same zapisują check-in.
       const required = !last;
-      const autoCheckin = ready() && !disabled() && !required && active && last < hour && !document.hidden;
+      // Karta na komputerze bywa otwarta cały dzień. Check-in zapisuje dopiero po użyciu w tej godzinie.
+      const autoCheckin = ready() && !disabled() && !required && active && last < hour && !document.hidden && (!onMac || used >= hour);
       locked = ready() && !disabled() && required && +now >= until;
       const row = day(today);
       const bedtime = +atClock(today, cfg.celSpania);
@@ -1701,16 +2302,21 @@
           <button data-mode="forever" disabled>Wyłącz całkiem</button>
           <button data-mode="on" disabled>Włącz z powrotem</button>
         </section>
-        ${badgeSettings()}
+        ${onMac ? '' : badgeSettings()}
         ${backupPanel(off)}
       </div>`;
     }
 
     function backupPanel(off) {
       const date = lastBackup ? new Date(lastBackup).toLocaleString('pl-PL') : 'brak';
-      const reminder = !lastBackup || Date.now() - Date.parse(lastBackup) >= 7 * 86400000;
+      const old = date => !date || Date.now() - Date.parse(date) >= 7 * 86400000;
+      const {gotowe, kiedy} = sync.status();
+      const copied = gotowe && !old(kiedy);
+      const reminder = !copied && old(lastBackup);
       return `<section class="panel stack backup">
         <h2>Kopia zapasowa</h2>
+        ${copied ? `<small>${onMac ? 'Główna kopia danych jest w telefonie, druga na tym Macu, razem z kopiami z 30 dni.' :
+          'Dane są w telefonie i na Twoim Macu, który trzyma też kopie z 30 dni. Własna kopia przyda się, gdy nie masz go pod ręką.'}</small>` : ''}
         <small>Ostatnia kopia - ${date}</small>
         ${reminder ? '<div class="backup-reminder">Zrób kopię zapasową, żeby zachować historię i ustawienia.</div>' : ''}
         <div class="actions">
@@ -1845,6 +2451,7 @@
         return;
       }
       restoreDialog.returnValue = 'cancel';
+      document.getElementById('restore-everywhere').hidden = !sync.status().gotowe;
       restoreDialog.showModal();
     }
 
@@ -1858,6 +2465,7 @@
         restoring = true;
         db.restore(pendingRestore);
         restoring = false;
+        sync.touch();
         for (const queue of queues.values()) clearTimeout(queue.timer);
         queues.clear();
         confirmed.clear();
@@ -1915,7 +2523,7 @@
         isDraftText(item.tekst)).map(item => ({
           id: item.id, tekst: item.tekst, wybrany: item.wybrany === true,
           pora: isDraftText(item.pora) ? item.pora : '', tydzien: isGoalId(item.tydzien) ? item.tydzien : null,
-          razy: isRepeat(item.razy) ? item.razy : 1,
+          razy: isRepeat(item.razy) ? item.razy : 1, baza: isObject(item.baza) ? item.baza : null,
           znacznik: ['Nowy', 'Zmieniony'].includes(item.znacznik) ? item.znacznik : '',
           lista: item.lista === 'tygodniowe' ? 'tygodniowe' : 'cele'
         }));
@@ -2000,15 +2608,37 @@
       return found;
     }
     // Do szkicu trafiają cele już zapisane i przeniesione z poprzednich dni. Lista znanych chroni przed powtórzeniem.
+    // `baza` to zapisana wersja celu. Gdy zmieni się na drugim urządzeniu, szkic bierze pola, których tu nikt nie ruszył.
     function syncDraft() {
-      const saved = dayGoals(today).cele, weekly = weekGoals(today).cele;
+      const weekly = weekGoals(today).cele;
+      // Przeniesiony na tydzień po jednej stronie, a zmieniony po drugiej jest na obu listach. Zostaje ten z tygodnia.
+      const saved = dayGoals(today).cele.filter(goal => !weekly.some(item => item.id === goal.id));
       const carried = carriedGoals([...saved, ...weekly].map(goal => goal.id)).map(({goal}) => goal);
+      const sources = [['tygodniowe', weekly], ['cele', saved], ['cele', carried]];
+      const fields = ['tekst', 'pora', 'tydzien', 'razy'];
+      const home = new Map(sources.flatMap(([name, goals]) => goals.map(goal => [goal.id, name])));
       let changed = false;
-      for (const [list, goals] of [[draft.tygodniowe, weekly], [draft.cele, saved], [draft.cele, carried]]) {
+      // Celu usuniętego albo przeniesionego gdzie indziej nie zapisujemy od nowa, chyba że został tu zmieniony.
+      if (!writing && !planRequest) for (const name of ['cele', 'tygodniowe']) {
+        const gone = goal => goal.baza?.lista === name && home.get(goal.id) !== name && fields.every(field => goal[field] === goal.baza[field]);
+        for (const {id} of draft[name].filter(gone)) {
+          draft.znane = draft.znane.filter(known => known !== id);
+          changed = true;
+        }
+        if (changed) draft[name] = draft[name].filter(goal => !gone(goal));
+      }
+      for (const [name, goals] of sources) {
         for (const {id, tekst, pora, tydzien, razy} of goals) {
+          const now = {tekst, pora: pora || '', tydzien: tydzien || null, razy: razy || 1};
+          const old = [...draft.cele, ...draft.tygodniowe, ...draft.zastapione].find(goal => goal.id === id);
+          if (old?.baza && fields.some(field => old.baza[field] !== now[field])) {
+            for (const field of fields) if (old[field] === old.baza[field]) old[field] = now[field];
+            Object.assign(old.baza, now);
+            changed = true;
+          }
           if (draft.znane.includes(id)) continue;
           draft.znane.push(id);
-          if (!inDraft(id)) addToDraft(list, {id, tekst, pora: pora || '', tydzien: tydzien || null, razy: razy || 1});
+          if (!inDraft(id)) addToDraft(draft[name], {id, ...now, baza: {...now, lista: name}});
           changed = true;
         }
       }
@@ -2030,9 +2660,11 @@
         stopPlanRequest();
         return false;
       }
-      if (!draft) {
-        if (normalizeDraft(readStored(draftKey))?.dzien === today || planDue()) openPlan('tekst', false);
-      }
+      const kept = normalizeDraft(readStored(draftKey))?.dzien === today;
+      const {cele, pominiete} = dayGoals(today);
+      // Pytanie, którego nikt tu nie ruszył, zamyka się samo, gdy odpowiedź padła na drugim urządzeniu.
+      if (draft && !draft.reczny && !kept && !writing && !planRequest && (cele.length || pominiete)) draft = null;
+      if (!draft && (kept || planDue())) openPlan('tekst', false);
       if (draft) {
         edit = '';
         syncDraft();
@@ -2265,6 +2897,9 @@
       }
     }
     function savePlan() {
+      // Pisanie skończone, więc znikają też cele, które w tym czasie usunięto na drugim urządzeniu.
+      writing = false;
+      syncDraft();
       const start = monday(today);
       const savedDay = dayGoals(today), savedWeek = weekGoals(today);
       const saved = new Map([...savedDay.cele, ...savedWeek.cele].map(goal => [goal.id, goal]));
@@ -2370,6 +3005,8 @@
         if (at < 0) return;
         const [{lista, ...goal}] = draft.zastapione.splice(at, 1);
         const target = draft[lista];
+        // Zostaje z wyboru, więc usunięcie na drugim urządzeniu już go nie zabierze.
+        if (goal.baza) goal.baza = {...goal.baza, lista: ''};
         addToDraft(target, goal);
         draft.komunikat = target.at(-1).wybrany ? '' : `Wrócił na listę, ale limit to ${goalLimit}. Wybierz, które cele zapisać.`;
       } else if (plan === 'dodaj-dzien') addToDraft(draft.cele);
@@ -2422,24 +3059,23 @@
       const {cele} = dayGoals(id);
       return cele.length ? `<section class="stack hue-cele"><h2>${title}</h2>${cele.map(goal => goalAnswers(id, goal, decisions)).join('')}</section>` : '';
     }
-    function handleGoal(data) {
+    function handleGoal(data, active) {
       const id = edit || today;
       const goal = dayGoals(id).cele.find(item => item.id === data.goal);
       if (!goal) return;
       if (data.goalDecision) {
-        setGoal(id, goal.id, {decyzja: goal.decyzja === data.goalDecision ? null : data.goalDecision});
+        setGoal(id, goal.id, {decyzja: active ? null : data.goalDecision});
         return;
       }
-      const value = data.goalState || 'zrobione';
-      const stan = goal.stan === value ? null : value;
+      const stan = active ? null : data.goalState || 'zrobione';
       setGoal(id, goal.id, {stan, decyzja: stan === null || stan === 'zrobione' ? null : goal.decyzja});
     }
-    function handleWeekGoal(data) {
+    function handleWeekGoal(data, active) {
       const goal = weekGoals(today).cele.find(item => item.id === data.weekGoal);
       if (!goal) return;
       const progress = weekProgress(today, goal);
       if (!data.step) {
-        setWeekGoal(monday(today), goal.id, {stan: goal.stan === 'zrobione' ? null : 'zrobione'});
+        setWeekGoal(monday(today), goal.id, {stan: active ? null : 'zrobione'});
         return;
       }
       const target = Math.max(0, progress.value + Number(data.step));
@@ -2513,28 +3149,31 @@
     function goalSettings(off) {
       const bridge = readBridge();
       const asking = cfg.pytanieOCele;
-      const {stan, name, text} = bridgeView();
       const open = !bridge || bridgeState.haslo;
+      const about = onMac ? 'Zmiany z komputera trafiają do telefonu i odwrotnie. Gdy oba zmienią to samo, zostaje wersja z telefonu, a drugą pokażę do wyboru.' :
+        !bridge ? 'Te same nawyki na komputerze i rozpisywanie podyktowanych celów przez Claude. Bez połączenia tekst dzielę bez AI, po zdaniach i przecinkach.' :
+        `Na komputerze otwórz ${macPage} i wpisz to samo hasło. Claude rozpisuje podyktowany tekst na cele.`;
       return `<section class="panel stack hue-cele"><h2>Cele</h2>
           <div class="actions"><button data-ask-goals aria-pressed="${asking}" ${off}>${asking ? icon('check',17) : ''}Pytaj rano o cele: ${asking ? 'włączone' : 'wyłączone'}</button></div>
           <small>Pytanie pojawia się raz dziennie, między 4:00 a 17:00. Cele dodasz też na ekranie Dziś.</small></section>
-        <form class="panel stack" data-bridge autocomplete="off"><h2>Claude na Macu</h2>
-          <div class="bridge ${stan}"><span class="chip">${icon(name, 26)}</span><div><strong id="bridge-status" role="status">${escapeHTML(text)}</strong>
-            <small>${stan === 'ok' ? 'Claude rozpisuje podyktowany tekst na cele.' : 'Bez połączenia tekst dzielę bez AI, po zdaniach i przecinkach.'}</small></div></div>
-          <details ${open ? 'open' : ''}><summary>${bridge ? 'Zmień adres lub hasło' : 'Podłącz'}</summary><div class="stack">
-            <label>Adres<input id="bridge-address" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"
-              autocomplete="off" placeholder="https://" value="${bridge ? escapeHTML(bridge.adres) : ''}" ${off}></label>
-            <label>Hasło<input id="bridge-password" type="password" autocomplete="off" placeholder="${bridge ? 'Zapisane w telefonie' : ''}" ${off}></label>
+        <form class="panel stack" data-bridge autocomplete="off"><h2>Połączenie z Makiem</h2>
+          <div class="bridge" role="status" data-bridge-state></div>
+          <small>${about}</small>
+          <details ${open ? 'open' : ''}><summary>${onMac ? 'Zmień hasło' : bridge ? 'Zmień adres lub hasło' : 'Podłącz'}</summary><div class="stack">
+            ${onMac ? '' : `<label>Adres<input id="bridge-address" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false"
+              autocomplete="off" placeholder="https://" value="${bridge ? escapeHTML(bridge.adres) : ''}" ${off}></label>`}
+            <label>Hasło<input id="bridge-password" type="password" autocomplete="off" placeholder="${bridge ? `Zapisane w ${onMac ? 'przeglądarce' : 'telefonie'}` : ''}" ${off}></label>
             <div class="actions"><button type="submit" class="primary" ${off}>Zapisz i sprawdź</button>
               <button type="button" data-bridge-off ${bridge ? off : 'disabled'}>Rozłącz</button></div></div></details>
-          <small>Tekst idzie przez Twojego Maca do Claude. Cele zostają w telefonie.</small></form>`;
+          <small>Mac trzyma kopię Twoich danych, przez którą łączą się urządzenia. Do Claude idą tylko podyktowany tekst i lista celów.</small></form>`;
     }
     async function submitBridge(event) {
       if (!event.target.matches('[data-bridge]')) return;
       event.preventDefault();
       if (!ready() || locked || bedtimeLocked || draft) return;
       const password = document.getElementById('bridge-password');
-      const adres = bridgeAddress(document.getElementById('bridge-address').value);
+      const adres = onMac ? location.origin : bridgeAddress(document.getElementById('bridge-address').value);
+      document.activeElement?.blur();
       const old = readBridge();
       const check = ++bridgeCheck;
       const show = text => { setBridge('blad', text, true); render(); };
@@ -2549,21 +3188,45 @@
       const health = await askBridge({adres, haslo}, '/zdrowie', 4000);
       if (check !== bridgeCheck) return;
       bridgeResult(health);
+      if (bridgeState.stan === 'ok') sync.relink();
       const form = main.querySelector('[data-bridge] details');
       if (form && bridgeState.stan === 'ok') form.open = false;
       render();
     }
     function disconnectBridge() {
       bridgeCheck++;
-      const done = writeStored(bridgeKey, null);
-      for (const id of ['bridge-address', 'bridge-password']) document.getElementById(id).value = '';
+      const done = writeStored(bridgeKey, null) && (!onMac || writeStored(otherBridgeKey, null));
+      // Komputer bez połączenia wraca do ekranu z hasłem.
+      if (done && onMac) return location.reload();
+      for (const id of ['bridge-address', 'bridge-password']) if (document.getElementById(id)) document.getElementById(id).value = '';
       setBridge(done ? 'brak' : 'blad', done ? 'Rozłączono' : 'Nie udało się usunąć połączenia.');
       render();
     }
 
-    let lastHTML = '', lastFooter = '', restoring = false;
+    let lastHTML = '', lastFooter = '', restoring = false, opened = false;
+    // `used` to chwila ostatniego użycia, `acting` trwa przez obsługę dotknięcia, `writing` znaczy otwarte pole.
+    let used = Date.now(), acting = false, typed = null, writing = false, held = false, pressed = 0;
+    function act(handler) {
+      return event => {
+        used = Date.now();
+        acting = true;
+        try { handler(event); } finally { acting = false; }
+      };
+    }
+    // Podmiana pola zamyka klawiaturę i przerywa dyktowanie. Zmiana, która przyszła sama, czeka, aż pole straci fokus.
+    function isWriting() {
+      const field = typed || document.activeElement;
+      return !acting && main.contains(field) && (field.matches('textarea:not([readonly])') ||
+        (field.matches('input, select') && Date.now() - used < 60000));
+    }
+    // Przycisk podmieniony między wciśnięciem a puszczeniem zgubiłby kliknięcie, więc zmiana z drugiego urządzenia chwilę czeka.
+    function renderSoon() {
+      if (Date.now() < pressed) setTimeout(renderSoon, 100);
+      else render();
+    }
     function render() {
       if (restoring) return;
+      writing = isWriting();
       const {needed, autoCheckin, canSnooze, sleeping, until, bedtime} = evaluate();
       if ((autoCheckin || (locked && !needed.length)) && !queues.get(dayPath(today))?.failed) {
         recordHour('checkins', now);
@@ -2625,10 +3288,10 @@
             requiredHabits(today).length ? 'Check-in zapisany. Zaznacz tylko to, co się zmieniło.' :
             'Wszystko odhaczone - wracaj do pracy';
           const allDone = !disabled() && !sleeping && !requiredHabits(today).length;
-          content = (ready() ? `<div class="status ${allDone ? 'success' : ''}">${status}</div>${summary()}${riskBanner()}${weeklySummary()}${goalCards()}` : '') + cards(today);
+          content = (ready() ? `<div class="status ${allDone ? 'success' : ''}">${status}</div>${summary()}${differencesPanel()}${riskBanner()}${weeklySummary()}${goalCards()}` : '') + cards(today);
         } else if (tab === 1) content = historyPage();
         else content = settings();
-        html = `<div class="wrap"><div class="row">${brand}<small>${date}</small></div>
+        html = `<div class="wrap"><div class="row">${brand}<small>${date}</small></div><small data-sync-line="header" hidden></small>
           <h1>${tabs[tab].name}</h1>${content}</div>`;
         bottom = `<nav class="wrap" aria-label="Zakładki">${Object.entries(tabs).map(([id, item]) =>
           `<button data-tab="${id}" ${Number(id)===tab ? 'aria-current="page"' : ''}>
@@ -2637,7 +3300,8 @@
       app.className = locked || bedtimeLocked || planning ? 'lock' : edit ? 'editing' : '';
       footer.hidden = bedtimeLocked || planning;
       // Zachowujemy formularz przy identycznym odczycie danych.
-      if (html !== lastHTML || switched) {
+      held = writing && !switched && html !== lastHTML;
+      if (!held && (html !== lastHTML || switched)) {
         const scroll = main.querySelector('.sheet') || main;
         const top = scroll.scrollTop;
         const focused = document.activeElement;
@@ -2673,6 +3337,7 @@
       }
       // Wpisanie litery nie zastępuje formularza ani nie przesuwa kursora.
       if (planning) fillPlan();
+      fillStatus();
       const asksClaude = planning ? draft.krok === 'tekst' : tab === 3 && !edit && !locked && !bedtimeLocked;
       if (asksClaude) checkBridge();
       if (bottom !== lastFooter) {
@@ -2733,6 +3398,7 @@
     }
 
     function resume() {
+      used = Date.now();
       bridgeState.kiedy = 0;
       processSleepShortcuts();
       render();
@@ -2771,8 +3437,8 @@
         if (value < 0 || (field === 'posilki' && value > 3)) return;
         patch = {[field]: value};
       } else if (data.toggle) {
-        const k = data.toggle;
-        patch = {[k]: field === 'suplementy' ? !row[k] : Number(!row[k])};
+        const on = button.ariaPressed !== 'true';
+        patch = {[data.toggle]: field === 'suplementy' ? on : Number(on)};
       } else if ('save' in data) {
         const input = document.getElementById('weight');
         const text = input.value.trim().replace(',', '.');
@@ -2795,7 +3461,9 @@
     function click(event) {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
-      const data = button.dataset;
+      // Przełącznik ustawia odwrotność tego, co widać. Zmiana z drugiego urządzenia, która przyszła
+      // między wciśnięciem a puszczeniem, mogłaby inaczej zostać od razu cofnięta.
+      const data = button.dataset, active = button.ariaPressed === 'true';
       if ('retry' in data) {
         for (const [path,q] of queues) {
           if (!q.failed) continue;
@@ -2810,7 +3478,7 @@
       }
       if (bedtimeLocked) {
         if ('bedtime' in data) saveSleep(today, 'spanie', new Date().toISOString());
-        else if ('goal' in data) handleGoal(data);
+        else if ('goal' in data) handleGoal(data, active);
         else if ('bedtimeSnooze' in data && !day(today).drzemkaSnu) {
           const path = dayPath(today);
           change(path, {drzemkaSnu: new Date().toISOString()}, true);
@@ -2838,14 +3506,15 @@
       } else if (ready()) {
         const field = button.closest('article')?.dataset.field;
         if (field) handleCard(button, field);
-        else if ('goal' in data) handleGoal(data);
-        else if ('weekGoal' in data) handleWeekGoal(data);
+        else if ('goal' in data) handleGoal(data, active);
+        else if ('weekGoal' in data) handleWeekGoal(data, active);
         else if ('openPlan' in data) {
           openPlan(data.openPlan, true);
           render();
         }
-        else if ('askGoals' in data) change(configPath, {pytanieOCele: !cfg.pytanieOCele}, true);
+        else if ('askGoals' in data) change(configPath, {pytanieOCele: !active}, true);
         else if ('bridgeOff' in data) disconnectBridge();
+        else if ('difference' in data) sync.choose(data.difference, data.side).catch(render);
         else if ('enableBadge' in data) enableBadge();
         else if ('dismissWeek' in data) change(configPath, {podsumowanieTygodnia: today}, true);
         else if (locked && ('done' in data || 'snooze' in data)) {
@@ -2865,17 +3534,22 @@
       if (Number.isInteger(state?.tab) && tabs[state.tab]) tab = state.tab;
       session = state?.session || '';
       confirmed = new Set(habits.map(h => h[0]).filter(k => state?.confirmed?.includes?.(k)));
-      app.addEventListener('click', click);
+      app.addEventListener('click', act(click));
       app.addEventListener('input', updatePhrase);
       app.addEventListener('input', planInput);
-      app.addEventListener('submit', submitBridge);
+      app.addEventListener('submit', act(submitBridge));
+      for (const type of ['input', 'pointerdown', 'keydown']) app.addEventListener(type, () => { used = Date.now(); });
+      app.addEventListener('pointerdown', () => { pressed = Date.now() + 3000; });
+      for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { pressed = Date.now() + 100; });
+      // Zwłoka pozwala dokończyć kliknięcie, które zabrało polu fokus. Z planu mogły w tym czasie ubyć cele.
+      app.addEventListener('focusout', () => { if (held || draft) setTimeout(render, 400); });
       // Klawiatura ekranowa zasłania dół strony. Dodatkowy odstęp pozwala przewinąć do przycisków.
       window.visualViewport?.addEventListener('resize', () => {
         const hidden = Math.max(0, Math.max(innerHeight, app.offsetHeight) - visualViewport.height * visualViewport.scale);
         app.style.setProperty('--keyboard', `${Math.round(hidden)}px`);
       });
       restoreDialog.addEventListener('close', finishRestore);
-      app.addEventListener('change', event => {
+      const changed = event => {
         if (event.target.matches('[data-backup-file]')) loadBackupFile(event.target);
         if (!ready()) return;
         const {hour, sleepGoal, sleepTime} = event.target.dataset;
@@ -2893,9 +3567,16 @@
           const id = edit || today;
           saveSleep(id, sleepTime, value ? atClock(id, value).toISOString() : null);
         }
+      };
+      // Klawiatura komputera zgłasza każdą cyfrę godziny osobno, także między godziną a minutami, gdy pole
+      // na chwilę traci fokus. Podmiana pola przerwałaby wpisywanie.
+      app.addEventListener('change', phone ? act(changed) : event => {
+        typed = event.target;
+        try { changed(event); } finally { typed = null; }
       });
       app.addEventListener('keydown', event => {
         if (event.key === 'Enter' && event.target.id === 'weight') main.querySelector('[data-save]')?.click();
+        if (event.key === 'Enter' && event.target.type === 'time') event.target.blur();
         if (event.key === 'Escape' && edit && !locked) main.querySelector('[data-close]')?.click();
       });
       document.addEventListener('visibilitychange', () => {
@@ -2915,6 +3596,7 @@
       render();
       connect();
       resume();
+      if (!onMac) sync.start();
     }
     function readSession(name) {
       try { return sessionStorage.getItem(name); } catch { return null; }
@@ -2937,7 +3619,8 @@
     }
 
     function openApp() {
-      document.getElementById('install').hidden = true;
+      opened = true;
+      for (const id of ['install', 'connect']) document.getElementById(id).hidden = true;
       app.hidden = false;
       let state = {};
       try { state = JSON.parse(readSession('nawyki:widok')) || {}; } catch { /* Czysty widok. */ }
@@ -2945,11 +3628,56 @@
       start(state);
     }
 
+    // Dane na komputerze przychodzą z telefonu, więc aplikacja otwiera się dopiero, gdy je ma.
+    let connectProblem = '', checking = false;
+    function showConnect() {
+      const {stan, tekst, gotowe} = sync.status();
+      const asks = stan === 'brak' || stan === 'haslo';
+      if (gotowe && !asks) return openApp();
+      const section = document.getElementById('connect');
+      const [title, text] = asks ? ['Połącz Nawyki z telefonem', connectProblem || (stan === 'haslo' ?
+        'Hasło jest inne niż na Macu. Wpisz je jeszcze raz.' : 'Wpisz hasło do Maca, to samo co w telefonie.')] :
+        stan === 'czeka' ? ['Otwórz Nawyki na telefonie', 'Twoje dane są w telefonie. Gdy się połączy, pojawią się tutaj same.'] :
+        stan === 'blad' ? ['Brak połączenia', tekst] : ['Łączę z Makiem...', ''];
+      section.querySelector('h1').textContent = title;
+      section.querySelector('p').textContent = text;
+      section.querySelector('label').hidden = section.querySelector('button').hidden = !asks;
+      section.querySelector('button').disabled = checking;
+      section.querySelector('small').hidden = stan !== 'czeka';
+      section.hidden = false;
+    }
+    async function submitConnect(event) {
+      event.preventDefault();
+      const input = event.target.querySelector('input'), bridge = {adres: location.origin, haslo: input.value};
+      if (!input.value || checking) return;
+      checking = true;
+      showConnect();
+      const health = await askBridge(bridge, '/zdrowie', 4000);
+      checking = false;
+      connectProblem = health.status === 401 ? 'Hasło jest inne niż na Macu. Wpisz je jeszcze raz.' :
+        !bridgeAlive(health) ? bridgeProblem(health) :
+        writeStored(bridgeKey, bridge) ? '' : 'Nie udało się zapisać hasła w tej przeglądarce.';
+      if (!connectProblem) {
+        input.value = '';
+        sync.relink();
+      }
+      showConnect();
+    }
+    async function openOnMac() {
+      document.querySelector('#connect form').addEventListener('submit', submitConnect);
+      const first = sync.start();
+      // Najpierw zmiany z telefonu. Gdy usługa nie odpowiada od razu, wystarczy to, co jest w przeglądarce.
+      await Promise.race([first, new Promise(done => setTimeout(done, 1000))]);
+      if (!opened) showConnect();
+    }
+
     registerWorker();
-    if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ||
+    if (onMac) openOnMac();
+    else if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches ||
         readSession('nawyki:przegladarka') === '1') {
       openApp();
     } else {
+      document.getElementById('mac-hint').hidden = phone;
       document.getElementById('install').hidden = false;
       document.getElementById('browser-mode').addEventListener('click', event => {
         event.preventDefault();
