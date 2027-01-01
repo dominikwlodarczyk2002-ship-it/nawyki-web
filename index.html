@@ -534,6 +534,9 @@ const Sync = (() => {
     // Sejf jest zaszyfrowany, więc da się go wziąć tylko w całości.
     cele: path => path === 'sejf' ? {whole: true} : wish
   };
+  /* Kształt danych każdej aplikacji. Wyższy numer odcina starszą wersję, która zepsułaby nowe wpisy.
+     Cele 2: rodzaje nauka i kiedys, które wcześniejsza wersja zamieniała na zwykły cel. */
+  const versions = {nawyki: 1, cele: 2};
 
   // Powtórzony klucz (dwa takie same kroki) dostaje dopisek, żeby żaden wpis nie wypadł.
   function indexItems({key}, items) {
@@ -654,7 +657,7 @@ const Sync = (() => {
    * Aplikacja trzyma dane w localStorage pod kluczem `<name>:dane` i tworzy silnik dopiero po ich wczytaniu.
    */
   function create({name, phone, link, read, write, run = task => task(), onChange = () => {}, host = window}) {
-    const storageKey = `${name}:sync`, schemat = 1, rules = schemas[name];
+    const storageKey = `${name}:sync`, schemat = versions[name], rules = schemas[name];
     const newId = () => [...host.crypto.getRandomValues(new Uint8Array(12))].map(n => n.toString(16).padStart(2, '0')).join('');
     const blank = () => ({urzadzenie: newId(), epoka: null, wersja: 0, baza: {}, paczka: null, roznice: [], odmowa: false,
       kiedy: null, telefon: null});
