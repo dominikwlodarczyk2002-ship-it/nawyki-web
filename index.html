@@ -526,7 +526,7 @@ const Sync = (() => {
     wins: data => data?.secret === true,
     fields: {
       kind: value('cel'), title: value(''), why: value(''), unit: value(''), secret: value(false),
-      steps: list('t', {done: value(false)}), log: set()
+      steps: list('t', {done: value(false)}), log: set(), comments: list('id', {t: value('')})
     }
   };
   const schemas = {
@@ -535,8 +535,9 @@ const Sync = (() => {
     cele: path => path === 'sejf' ? {whole: true} : wish
   };
   /* Kształt danych każdej aplikacji. Wyższy numer odcina starszą wersję, która zepsułaby nowe wpisy.
-     Cele 2: rodzaje nauka i kiedys, które wcześniejsza wersja zamieniała na zwykły cel. */
-  const versions = {nawyki: 1, cele: 2};
+     Cele 2: rodzaje nauka i kiedys, które wcześniejsza wersja zamieniała na zwykły cel.
+     Cele 3: rodzaj plan i komentarze, które wcześniejsza wersja by skasowała. */
+  const versions = {nawyki: 1, cele: 3};
 
   // Powtórzony klucz (dwa takie same kroki) dostaje dopisek, żeby żaden wpis nie wypadł.
   function indexItems({key}, items) {
